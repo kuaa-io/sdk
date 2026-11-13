@@ -1417,7 +1417,8 @@ defmodule Kuaa.Lookup do
     :rule_version,
     :screening,
     :sources,
-    :status
+    :status,
+    :summary
   ]
 
   @typedoc """
@@ -1432,6 +1433,7 @@ defmodule Kuaa.Lookup do
   * `purpose` (one of `"onboarding"`, `"fraud_prevention"`, `"legal_obligation"`, `"credit_protection"`, `"contract_execution"`)
   * `reasons`: Irregular: cpf_suspended, cpf_cancelled, cpf_null, cpf_pending_regularization, cnpj_suspended, cnpj_unfit, cnpj_closed, cnpj_null, deceased, sanctions_confirmed. Inconclusive: situacao_unknown, obito_unknown, sanctions_possible, not_found, screening_unavailable, daily_limit_reached (LOOKUP_DAILY_LIMIT; nothing was asked), bureau_not_enabled, product_disabled, no_token, budget_exceeded, provider_unavailable. Flagged only: pep, pep_possible, screening_partial (screening.unavailable names the missing sources), and aml_<reason> when AML was not answered.
   * `status` (one of `"regular"`, `"irregular"`, `"inconclusive"`, `"failed"`): KUAA's conclusion under rule_version: irregular when the situação is a known one other than REGULAR (CPF) or ATIVA (CNPJ), when the person died, or when a sanctions list holds the document itself; inconclusive when the registry could not be read or held nothing, the situação is empty or unknown, óbito could not be read, a sanctions list holds the name only, or no list could be read; regular otherwise. A PEP is a reason, not an irregularity. failed is a lookup GET reads whose processing did not finish; retrying the same day is answered from the bureau's paid answer.
+  * `summary`: Leads the answer: what a sign-up form needs, decided. A person carries name, birth_date, adult, alive, sanctioned and valid; a company name, opened_at, active, sanctioned and valid. Null on a lookup past the daily limit read back.
   """
   @type t :: %__MODULE__{
           company: Kuaa.LookupCompany.t() | nil,
@@ -1451,7 +1453,8 @@ defmodule Kuaa.Lookup do
           rule_version: String.t(),
           screening: Kuaa.LookupScreening.t(),
           sources: [Kuaa.LookupSource.t()],
-          status: String.t()
+          status: String.t(),
+          summary: Kuaa.LookupSummary.t() | nil
         }
 
   @doc "Builds a Lookup from the API's JSON."
@@ -1475,7 +1478,8 @@ defmodule Kuaa.Lookup do
       rule_version: Map.fetch!(data, "rule_version"),
       screening: Kuaa.LookupScreening.from_map(Map.fetch!(data, "screening")),
       sources: Enum.map(Map.fetch!(data, "sources"), &Kuaa.LookupSource.from_map/1),
-      status: Map.fetch!(data, "status")
+      status: Map.fetch!(data, "status"),
+      summary: with(value when not is_nil(value) <- data["summary"], do: Kuaa.LookupSummary.from_map(value))
     }
   end
 end
@@ -1688,6 +1692,48 @@ defmodule Kuaa.LookupSource do
       reason: data["reason"],
       retrieved_at: data["retrieved_at"],
       source: Map.fetch!(data, "source")
+    }
+  end
+end
+
+defmodule Kuaa.LookupSummary do
+  @moduledoc "Leads the answer: what a sign-up form needs, decided. A person carries name, birth_date, adult, alive, sanctioned and valid; a company name, opened_at, active, sanctioned and valid. Null on a lookup past the daily limit read back."
+
+  defstruct [:active, :adult, :alive, :birth_date, :name, :opened_at, :sanctioned, :valid]
+
+  @typedoc """
+  * `active`: A company: whether the situação cadastral is ATIVA, null when unknown.
+  * `adult`: A person: 18 or older on the lookup's date, in Brasília; null when the birth date is unknown. A minor is the reason minor, not an irregularity.
+  * `alive`: A person: false when the registry holds óbito, null when it could not be read.
+  * `birth_date`: A person: the birth date.
+  * `name`: The person's name, or the company's razão social.
+  * `opened_at`: A company: the data de fundação (abertura).
+  * `sanctioned`: A sanctions list of KUAA holds the CPF or CNPJ itself.
+  * `valid`: True only when status is regular.
+  """
+  @type t :: %__MODULE__{
+          active: boolean() | nil,
+          adult: boolean() | nil,
+          alive: boolean() | nil,
+          birth_date: String.t() | nil,
+          name: String.t() | nil,
+          opened_at: String.t() | nil,
+          sanctioned: boolean(),
+          valid: boolean()
+        }
+
+  @doc "Builds a LookupSummary from the API's JSON."
+  @spec from_map(map()) :: t()
+  def from_map(%{} = data) do
+    %__MODULE__{
+      active: data["active"],
+      adult: data["adult"],
+      alive: data["alive"],
+      birth_date: data["birth_date"],
+      name: data["name"],
+      opened_at: data["opened_at"],
+      sanctioned: Map.fetch!(data, "sanctioned"),
+      valid: Map.fetch!(data, "valid")
     }
   end
 end

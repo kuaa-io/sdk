@@ -28,7 +28,7 @@ public sealed record PersonLookupRequest
     [JsonPropertyName("cpf")]
     public required string Cpf { get; init; }
 
-    /// <summary>aml also asks AML Vínculos: PEP, and óbito with its date. Absent asks Cadastro PF Plus alone. Left out of the request when null.</summary>
+    /// <summary>aml also asks AML Vínculos (PEP, and óbito with its date), for one more credit. Absent asks Cadastro PF Plus alone, which is the default. Left out of the request when null.</summary>
     [JsonPropertyName("include")]
     public IReadOnlyList<string>? Include { get; init; }
 

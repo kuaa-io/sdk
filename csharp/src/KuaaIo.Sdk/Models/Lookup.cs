@@ -122,4 +122,8 @@ public sealed record Lookup
     /// <summary>KUAA's conclusion under rule_version: irregular when the situação is a known one other than REGULAR (CPF) or ATIVA (CNPJ), when the person died, or when a sanctions list holds the document itself; inconclusive when the registry could not be read or held nothing, the situação is empty or unknown, óbito could not be read, a sanctions list holds the name only, or no list could be read; regular otherwise. A PEP is a reason, not an irregularity. failed is a lookup GET reads whose processing did not finish; retrying the same day is answered from the bureau's paid answer.</summary>
     [JsonPropertyName("status")]
     public required string Status { get; init; }
+
+    /// <summary>Leads the answer: what a sign-up form needs, decided. A person carries name, birth_date, adult, alive, sanctioned and valid; a company name, opened_at, active, sanctioned and valid. Null on a lookup past the daily limit read back. Null when the API sends none.</summary>
+    [JsonPropertyName("summary")]
+    public LookupSummary? Summary { get; init; }
 }

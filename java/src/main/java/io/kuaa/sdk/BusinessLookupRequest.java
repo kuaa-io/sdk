@@ -44,7 +44,7 @@ public final class BusinessLookupRequest {
         return cnpj;
     }
 
-    /** @return Cadastro PJ Básica (basic) or Plus (plus). Absent is the product the organization's Direct Data settings name. (null when left out) */
+    /** @return Cadastro PJ Básica (basic) or Plus (plus). Absent is basic. (null when left out) */
     public String getProduct() {
         return product;
     }
@@ -88,7 +88,7 @@ public final class BusinessLookupRequest {
         }
 
         /**
-         * @param product Cadastro PJ Básica (basic) or Plus (plus). Absent is the product the organization's Direct Data settings name.
+         * @param product Cadastro PJ Básica (basic) or Plus (plus). Absent is basic.
          * @return this builder
          */
         public Builder product(String product) {

@@ -1806,7 +1806,7 @@ module Kuaa
 
   # Lookup is an object of KUAA's API.
   class Lookup < Model
-    MEMBERS = %i[company cost created_at document environment id kind legal_basis livemode object person provenance purpose reasons rule_version screening sources status].freeze
+    MEMBERS = %i[company cost created_at document environment id kind legal_basis livemode object person provenance purpose reasons rule_version screening sources status summary].freeze
 
     # Present on a business lookup.
     # @return [LookupCompany, nil]
@@ -1869,7 +1869,11 @@ module Kuaa
     # @return [String ("regular", "irregular", "inconclusive", "failed")]
     attr_reader :status
 
-    def initialize(company: nil, cost:, created_at:, document:, environment:, id:, kind:, legal_basis:, livemode:, object:, person: nil, provenance:, purpose:, reasons:, rule_version:, screening:, sources:, status:)
+    # Leads the answer: what a sign-up form needs, decided. A person carries name, birth_date, adult, alive, sanctioned and valid; a company name, opened_at, active, sanctioned and valid. Null on a lookup past the daily limit read back.
+    # @return [LookupSummary, nil]
+    attr_reader :summary
+
+    def initialize(company: nil, cost:, created_at:, document:, environment:, id:, kind:, legal_basis:, livemode:, object:, person: nil, provenance:, purpose:, reasons:, rule_version:, screening:, sources:, status:, summary: nil)
       @company = company
       @cost = cost
       @created_at = created_at
@@ -1888,6 +1892,7 @@ module Kuaa
       @screening = screening
       @sources = sources
       @status = status
+      @summary = summary
       freeze
     end
 
@@ -1911,7 +1916,8 @@ module Kuaa
         rule_version: data.fetch("rule_version"),
         screening: LookupScreening.from_hash(data.fetch("screening")),
         sources: data.fetch("sources").map { |item| LookupSource.from_hash(item) },
-        status: data.fetch("status")
+        status: data.fetch("status"),
+        summary: data["summary"]&.then { |value| LookupSummary.from_hash(value) }
       )
     end
   end
@@ -2198,6 +2204,69 @@ module Kuaa
         reason: data["reason"],
         retrieved_at: data["retrieved_at"],
         source: data.fetch("source")
+      )
+    end
+  end
+
+  # Leads the answer: what a sign-up form needs, decided. A person carries name, birth_date, adult, alive, sanctioned and valid; a company name, opened_at, active, sanctioned and valid. Null on a lookup past the daily limit read back.
+  class LookupSummary < Model
+    MEMBERS = %i[active adult alive birth_date name opened_at sanctioned valid].freeze
+
+    # A company: whether the situação cadastral is ATIVA, null when unknown.
+    # @return [Boolean, nil]
+    attr_reader :active
+
+    # A person: 18 or older on the lookup's date, in Brasília; null when the birth date is unknown. A minor is the reason minor, not an irregularity.
+    # @return [Boolean, nil]
+    attr_reader :adult
+
+    # A person: false when the registry holds óbito, null when it could not be read.
+    # @return [Boolean, nil]
+    attr_reader :alive
+
+    # A person: the birth date.
+    # @return [String, nil]
+    attr_reader :birth_date
+
+    # The person's name, or the company's razão social.
+    # @return [String, nil]
+    attr_reader :name
+
+    # A company: the data de fundação (abertura).
+    # @return [String, nil]
+    attr_reader :opened_at
+
+    # A sanctions list of KUAA holds the CPF or CNPJ itself.
+    # @return [Boolean]
+    attr_reader :sanctioned
+
+    # True only when status is regular.
+    # @return [Boolean]
+    attr_reader :valid
+
+    def initialize(active: nil, adult: nil, alive: nil, birth_date: nil, name: nil, opened_at: nil, sanctioned:, valid:)
+      @active = active
+      @adult = adult
+      @alive = alive
+      @birth_date = birth_date
+      @name = name
+      @opened_at = opened_at
+      @sanctioned = sanctioned
+      @valid = valid
+      freeze
+    end
+
+    # Builds a LookupSummary from the API's JSON.
+    def self.from_hash(data)
+      new(
+        active: data["active"],
+        adult: data["adult"],
+        alive: data["alive"],
+        birth_date: data["birth_date"],
+        name: data["name"],
+        opened_at: data["opened_at"],
+        sanctioned: data.fetch("sanctioned"),
+        valid: data.fetch("valid")
       )
     end
   end

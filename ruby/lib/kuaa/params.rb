@@ -179,7 +179,7 @@ module Kuaa
     # @return [String]
     attr_reader :cnpj
 
-    # Cadastro PJ Básica (basic) or Plus (plus). Absent is the product the organization's Direct Data settings name.
+    # Cadastro PJ Básica (basic) or Plus (plus). Absent is basic.
     # @return [String ("basic", "plus"), nil]
     attr_reader :product
 
@@ -710,7 +710,7 @@ module Kuaa
     # @return [String]
     attr_reader :cpf
 
-    # aml also asks AML Vínculos: PEP, and óbito with its date. Absent asks Cadastro PF Plus alone.
+    # aml also asks AML Vínculos (PEP, and óbito with its date), for one more credit. Absent asks Cadastro PF Plus alone, which is the default.
     # @return [Array<String ("aml")>, nil]
     attr_reader :include
 

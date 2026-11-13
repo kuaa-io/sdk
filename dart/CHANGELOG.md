@@ -1,6 +1,11 @@
 # Changelog
 
-Todos os SDKs do KUAA saem com a mesma versão; as mudanças de cada uma também estão nas [releases de kuaa-io/sdk](https://github.com/kuaa-io/sdk/releases). Esta versão (0.2.0) foi gerada a partir do contrato da API 1.0.0.
+Todos os SDKs do KUAA saem com a mesma versão; as mudanças de cada uma também estão nas [releases de kuaa-io/sdk](https://github.com/kuaa-io/sdk/releases). Esta versão (0.2.1) foi gerada a partir do contrato da API 1.0.0.
+
+## 0.2.1
+
+- As consultas de CPF e CNPJ abrem com o bloco `summary` (`LookupSummary`): numa pessoa, `name`, `birthDate`, `adult`, `alive`, `sanctioned` e `valid`; numa empresa, `name`, `openedAt`, `active`, `sanctioned` e `valid`. `valid` só é verdadeiro quando o `status` é `regular`.
+- Cada consulta custa um crédito (`cost.credits`), mais um com `include: ['aml']`; a documentação do `product` do CNPJ diz que o padrão é `basic`.
 
 ## 0.2.0
 

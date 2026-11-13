@@ -147,7 +147,7 @@ type BeneficialOwnerResolution struct {
 type BusinessLookupRequest struct {
 	// The CNPJ, as text, with or without punctuation. It may be alphanumeric (IN RFB 2.229/2024); its check digits are verified before anything is asked.
 	Cnpj string `json:"cnpj"`
-	// Cadastro PJ Básica (basic) or Plus (plus). Absent is the product the organization's Direct Data settings name.
+	// Cadastro PJ Básica (basic) or Plus (plus). Absent is basic.
 	Product *string `json:"product,omitempty"`
 	// Why the lookup is made (LGPD art. 6, I), recorded with it with its legal basis.
 	Purpose string `json:"purpose"`
@@ -746,6 +746,8 @@ type Lookup struct {
 	Sources     []LookupSource  `json:"sources"`
 	// KUAA's conclusion under rule_version: irregular when the situação is a known one other than REGULAR (CPF) or ATIVA (CNPJ), when the person died, or when a sanctions list holds the document itself; inconclusive when the registry could not be read or held nothing, the situação is empty or unknown, óbito could not be read, a sanctions list holds the name only, or no list could be read; regular otherwise. A PEP is a reason, not an irregularity. failed is a lookup GET reads whose processing did not finish; retrying the same day is answered from the bureau's paid answer.
 	Status string `json:"status"`
+	// Leads the answer: what a sign-up form needs, decided. A person carries name, birth_date, adult, alive, sanctioned and valid; a company name, opened_at, active, sanctioned and valid. Null on a lookup past the daily limit read back.
+	Summary *LookupSummary `json:"summary,omitempty"`
 }
 
 // Present on a business lookup.
@@ -822,6 +824,26 @@ type LookupSource struct {
 	RetrievedAt *string `json:"retrieved_at,omitempty"`
 	// directd:<product>, or kuaa:sandbox:<product>.
 	Source string `json:"source"`
+}
+
+// Leads the answer: what a sign-up form needs, decided. A person carries name, birth_date, adult, alive, sanctioned and valid; a company name, opened_at, active, sanctioned and valid. Null on a lookup past the daily limit read back.
+type LookupSummary struct {
+	// A company: whether the situação cadastral is ATIVA, null when unknown.
+	Active *bool `json:"active,omitempty"`
+	// A person: 18 or older on the lookup's date, in Brasília; null when the birth date is unknown. A minor is the reason minor, not an irregularity.
+	Adult *bool `json:"adult,omitempty"`
+	// A person: false when the registry holds óbito, null when it could not be read.
+	Alive *bool `json:"alive,omitempty"`
+	// A person: the birth date.
+	BirthDate *string `json:"birth_date,omitempty"`
+	// The person's name, or the company's razão social.
+	Name *string `json:"name,omitempty"`
+	// A company: the data de fundação (abertura).
+	OpenedAt *string `json:"opened_at,omitempty"`
+	// A sanctions list of KUAA holds the CPF or CNPJ itself.
+	Sanctioned bool `json:"sanctioned"`
+	// True only when status is regular.
+	Valid bool `json:"valid"`
 }
 
 // Monitoring is an object of KUAA's API.
@@ -984,7 +1006,7 @@ type PartySummary struct {
 type PersonLookupRequest struct {
 	// The CPF, as text, with or without punctuation; its check digits are verified before anything is asked.
 	Cpf string `json:"cpf"`
-	// aml also asks AML Vínculos: PEP, and óbito with its date. Absent asks Cadastro PF Plus alone.
+	// aml also asks AML Vínculos (PEP, and óbito with its date), for one more credit. Absent asks Cadastro PF Plus alone, which is the default.
 	Include []string `json:"include,omitempty"`
 	// Why the lookup is made (LGPD art. 6, I), recorded with it with its legal basis: onboarding (art. 7, V), fraud_prevention (art. 7, IX), legal_obligation (art. 7, II), credit_protection (art. 7, X), contract_execution (art. 7, V).
 	Purpose string `json:"purpose"`

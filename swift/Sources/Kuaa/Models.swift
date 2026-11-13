@@ -1194,8 +1194,10 @@ public struct Lookup: Codable, Sendable, Hashable {
     public let sources: [LookupSource]
     /// KUAA's conclusion under rule_version: irregular when the situação is a known one other than REGULAR (CPF) or ATIVA (CNPJ), when the person died, or when a sanctions list holds the document itself; inconclusive when the registry could not be read or held nothing, the situação is empty or unknown, óbito could not be read, a sanctions list holds the name only, or no list could be read; regular otherwise. A PEP is a reason, not an irregularity. failed is a lookup GET reads whose processing did not finish; retrying the same day is answered from the bureau's paid answer.
     public let status: LookupStatus
+    /// Leads the answer: what a sign-up form needs, decided. A person carries name, birth_date, adult, alive, sanctioned and valid; a company name, opened_at, active, sanctioned and valid. Null on a lookup past the daily limit read back.
+    public let summary: LookupSummary?
 
-    public init(cost: LookupCost, createdAt: String, document: String, environment: LookupEnvironment, id: String, kind: LookupKind, legalBasis: String, livemode: Bool, object: LookupObject, provenance: LookupProvenance, purpose: LookupPurpose, reasons: [String], ruleVersion: String, screening: LookupScreening, sources: [LookupSource], status: LookupStatus, company: LookupCompany? = nil, person: LookupPerson? = nil) {
+    public init(cost: LookupCost, createdAt: String, document: String, environment: LookupEnvironment, id: String, kind: LookupKind, legalBasis: String, livemode: Bool, object: LookupObject, provenance: LookupProvenance, purpose: LookupPurpose, reasons: [String], ruleVersion: String, screening: LookupScreening, sources: [LookupSource], status: LookupStatus, company: LookupCompany? = nil, person: LookupPerson? = nil, summary: LookupSummary? = nil) {
         self.company = company
         self.cost = cost
         self.createdAt = createdAt
@@ -1214,6 +1216,7 @@ public struct Lookup: Codable, Sendable, Hashable {
         self.screening = screening
         self.sources = sources
         self.status = status
+        self.summary = summary
     }
 
     enum CodingKeys: String, CodingKey {
@@ -1235,6 +1238,7 @@ public struct Lookup: Codable, Sendable, Hashable {
         case screening
         case sources
         case status
+        case summary
     }
 }
 
@@ -1419,6 +1423,48 @@ public struct LookupSource: Codable, Sendable, Hashable {
         case reason
         case retrievedAt = "retrieved_at"
         case source
+    }
+}
+
+/// Leads the answer: what a sign-up form needs, decided. A person carries name, birth_date, adult, alive, sanctioned and valid; a company name, opened_at, active, sanctioned and valid. Null on a lookup past the daily limit read back.
+public struct LookupSummary: Codable, Sendable, Hashable {
+    /// A company: whether the situação cadastral is ATIVA, null when unknown.
+    public let active: Bool?
+    /// A person: 18 or older on the lookup's date, in Brasília; null when the birth date is unknown. A minor is the reason minor, not an irregularity.
+    public let adult: Bool?
+    /// A person: false when the registry holds óbito, null when it could not be read.
+    public let alive: Bool?
+    /// A person: the birth date.
+    public let birthDate: String?
+    /// The person's name, or the company's razão social.
+    public let name: String?
+    /// A company: the data de fundação (abertura).
+    public let openedAt: String?
+    /// A sanctions list of KUAA holds the CPF or CNPJ itself.
+    public let sanctioned: Bool
+    /// True only when status is regular.
+    public let valid: Bool
+
+    public init(sanctioned: Bool, valid: Bool, active: Bool? = nil, adult: Bool? = nil, alive: Bool? = nil, birthDate: String? = nil, name: String? = nil, openedAt: String? = nil) {
+        self.active = active
+        self.adult = adult
+        self.alive = alive
+        self.birthDate = birthDate
+        self.name = name
+        self.openedAt = openedAt
+        self.sanctioned = sanctioned
+        self.valid = valid
+    }
+
+    enum CodingKeys: String, CodingKey {
+        case active
+        case adult
+        case alive
+        case birthDate = "birth_date"
+        case name
+        case openedAt = "opened_at"
+        case sanctioned
+        case valid
     }
 }
 
@@ -2533,7 +2579,7 @@ public struct AddPartyRequestRelationship: Encodable, Sendable, Hashable {
 public struct BusinessLookupRequest: Encodable, Sendable, Hashable {
     /// The CNPJ, as text, with or without punctuation. It may be alphanumeric (IN RFB 2.229/2024); its check digits are verified before anything is asked.
     public var cnpj: String
-    /// Cadastro PJ Básica (basic) or Plus (plus). Absent is the product the organization's Direct Data settings name.
+    /// Cadastro PJ Básica (basic) or Plus (plus). Absent is basic.
     public var product: BusinessLookupRequestProduct?
     /// Why the lookup is made (LGPD art. 6, I), recorded with it with its legal basis.
     public var purpose: BusinessLookupRequestPurpose
@@ -3044,7 +3090,7 @@ public struct OwnershipRequestDeclaration: Encodable, Sendable, Hashable {
 public struct PersonLookupRequest: Encodable, Sendable, Hashable {
     /// The CPF, as text, with or without punctuation; its check digits are verified before anything is asked.
     public var cpf: String
-    /// aml also asks AML Vínculos: PEP, and óbito with its date. Absent asks Cadastro PF Plus alone.
+    /// aml also asks AML Vínculos (PEP, and óbito with its date), for one more credit. Absent asks Cadastro PF Plus alone, which is the default.
     public var include: [PersonLookupRequestInclude]?
     /// Why the lookup is made (LGPD art. 6, I), recorded with it with its legal basis: onboarding (art. 7, V), fraud_prevention (art. 7, IX), legal_obligation (art. 7, II), credit_protection (art. 7, X), contract_execution (art. 7, V).
     public var purpose: PersonLookupRequestPurpose
@@ -3233,7 +3279,7 @@ public struct BeneficialOwnerBasis: RawRepresentable, Codable, Sendable, Hashabl
     public static let declared = BeneficialOwnerBasis(rawValue: "declared")
 }
 
-/// The values of `BusinessLookupRequest.product`. Cadastro PJ Básica (basic) or Plus (plus). Absent is the product the organization's Direct Data settings name.
+/// The values of `BusinessLookupRequest.product`. Cadastro PJ Básica (basic) or Plus (plus). Absent is basic.
 ///
 /// A value this SDK does not know yet is kept as it came, in `rawValue`.
 public struct BusinessLookupRequestProduct: RawRepresentable, Codable, Sendable, Hashable, ExpressibleByStringLiteral {
@@ -4893,7 +4939,7 @@ public struct PartySummaryKind: RawRepresentable, Codable, Sendable, Hashable, E
     public static let business = PartySummaryKind(rawValue: "BUSINESS")
 }
 
-/// The values of `PersonLookupRequest.include`. aml also asks AML Vínculos: PEP, and óbito with its date. Absent asks Cadastro PF Plus alone.
+/// The values of `PersonLookupRequest.include`. aml also asks AML Vínculos (PEP, and óbito with its date), for one more credit. Absent asks Cadastro PF Plus alone, which is the default.
 ///
 /// A value this SDK does not know yet is kept as it came, in `rawValue`.
 public struct PersonLookupRequestInclude: RawRepresentable, Codable, Sendable, Hashable, ExpressibleByStringLiteral {

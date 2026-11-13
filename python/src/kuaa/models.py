@@ -8,7 +8,7 @@ from typing import Any, Literal, NotRequired, TypedDict
 
 from ._core import KuaaFile
 
-__all__ = ["KuaaFile", "AddPartyRequest", "AddPartyRequestRelationship", "AddedParty", "Balance", "BeneficialOwner", "BeneficialOwnerResolution", "BusinessLookupRequest", "Capture", "CaptureDocument", "CaptureForm", "CaptureSession", "CaptureSessionIssued", "CaptureSessionList", "CaptureSessionRequest", "CaptureSessionWorkflow", "Case", "CaseDecision", "CasePatchRequest", "CaseRequest", "CaseRequestParty", "CaseSummary", "CaseTagList", "CaseTagsRequest", "Check", "ChipChallenge", "ChipChallengeRequest", "ChipOutcomes", "ChipRead", "ChipReadRequest", "CustomStatus", "Decision", "Document", "DocumentDecision", "DocumentList", "Dossier", "DossierParty", "DossierWorkflow", "Evidence", "FieldProvenance", "Finding", "HealthReport", "HealthReportCheck", "Identity", "Lookup", "LookupCompany", "LookupCost", "LookupPerson", "LookupProvenance", "LookupScreening", "LookupSource", "Monitoring", "OwnershipDeclaration", "OwnershipExemption", "OwnershipPath", "OwnershipRequest", "OwnershipRequestDeclaration", "OwnershipResolution", "Party", "PartyProfile", "PartyProfileCase", "PartyProfileTag", "PartySummary", "PersonLookupRequest", "Policy", "Relationship", "Review", "Run", "RunWorkflow", "Screening", "ScreeningMatch", "ScreeningSource", "StatementEntry", "SubmitRequest", "Tag", "UnresolvedOwnership", "Webhook", "WebhookCreated", "WebhookEvent", "WebhookEventData", "WebhookList", "WebhookRequest", "Workflow", "WorkflowList", "WorkflowStep", "WorkflowVersion"]
+__all__ = ["KuaaFile", "AddPartyRequest", "AddPartyRequestRelationship", "AddedParty", "Balance", "BeneficialOwner", "BeneficialOwnerResolution", "BusinessLookupRequest", "Capture", "CaptureDocument", "CaptureForm", "CaptureSession", "CaptureSessionIssued", "CaptureSessionList", "CaptureSessionRequest", "CaptureSessionWorkflow", "Case", "CaseDecision", "CasePatchRequest", "CaseRequest", "CaseRequestParty", "CaseSummary", "CaseTagList", "CaseTagsRequest", "Check", "ChipChallenge", "ChipChallengeRequest", "ChipOutcomes", "ChipRead", "ChipReadRequest", "CustomStatus", "Decision", "Document", "DocumentDecision", "DocumentList", "Dossier", "DossierParty", "DossierWorkflow", "Evidence", "FieldProvenance", "Finding", "HealthReport", "HealthReportCheck", "Identity", "Lookup", "LookupCompany", "LookupCost", "LookupPerson", "LookupProvenance", "LookupScreening", "LookupSource", "LookupSummary", "Monitoring", "OwnershipDeclaration", "OwnershipExemption", "OwnershipPath", "OwnershipRequest", "OwnershipRequestDeclaration", "OwnershipResolution", "Party", "PartyProfile", "PartyProfileCase", "PartyProfileTag", "PartySummary", "PersonLookupRequest", "Policy", "Relationship", "Review", "Run", "RunWorkflow", "Screening", "ScreeningMatch", "ScreeningSource", "StatementEntry", "SubmitRequest", "Tag", "UnresolvedOwnership", "Webhook", "WebhookCreated", "WebhookEvent", "WebhookEventData", "WebhookList", "WebhookRequest", "Workflow", "WorkflowList", "WorkflowStep", "WorkflowVersion"]
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -999,6 +999,8 @@ class Lookup:
     sources: list[LookupSource]
     status: Literal["regular", "irregular", "inconclusive", "failed"]
     """KUAA's conclusion under rule_version: irregular when the situação is a known one other than REGULAR (CPF) or ATIVA (CNPJ), when the person died, or when a sanctions list holds the document itself; inconclusive when the registry could not be read or held nothing, the situação is empty or unknown, óbito could not be read, a sanctions list holds the name only, or no list could be read; regular otherwise. A PEP is a reason, not an irregularity. failed is a lookup GET reads whose processing did not finish; retrying the same day is answered from the bureau's paid answer."""
+    summary: LookupSummary | None = None
+    """Leads the answer: what a sign-up form needs, decided. A person carries name, birth_date, adult, alive, sanctioned and valid; a company name, opened_at, active, sanctioned and valid. Null on a lookup past the daily limit read back."""
 
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> Lookup:
@@ -1021,6 +1023,7 @@ class Lookup:
             screening=LookupScreening.from_dict(data["screening"]),
             sources=[LookupSource.from_dict(item) for item in data["sources"]],
             status=data["status"],
+            summary=None if data.get("summary") is None else LookupSummary.from_dict(data["summary"]),
         )
 
 
@@ -1175,6 +1178,41 @@ class LookupSource:
             reason=data.get("reason"),
             retrieved_at=data.get("retrieved_at"),
             source=data["source"],
+        )
+
+
+@dataclass(frozen=True, kw_only=True)
+class LookupSummary:
+    """Leads the answer: what a sign-up form needs, decided. A person carries name, birth_date, adult, alive, sanctioned and valid; a company name, opened_at, active, sanctioned and valid. Null on a lookup past the daily limit read back."""
+
+    active: bool | None = None
+    """A company: whether the situação cadastral is ATIVA, null when unknown."""
+    adult: bool | None = None
+    """A person: 18 or older on the lookup's date, in Brasília; null when the birth date is unknown. A minor is the reason minor, not an irregularity."""
+    alive: bool | None = None
+    """A person: false when the registry holds óbito, null when it could not be read."""
+    birth_date: str | None = None
+    """A person: the birth date."""
+    name: str | None = None
+    """The person's name, or the company's razão social."""
+    opened_at: str | None = None
+    """A company: the data de fundação (abertura)."""
+    sanctioned: bool
+    """A sanctions list of KUAA holds the CPF or CNPJ itself."""
+    valid: bool
+    """True only when status is regular."""
+
+    @classmethod
+    def from_dict(cls, data: dict[str, Any]) -> LookupSummary:
+        return cls(
+            active=data.get("active"),
+            adult=data.get("adult"),
+            alive=data.get("alive"),
+            birth_date=data.get("birth_date"),
+            name=data.get("name"),
+            opened_at=data.get("opened_at"),
+            sanctioned=data["sanctioned"],
+            valid=data["valid"],
         )
 
 
@@ -2041,7 +2079,7 @@ class BusinessLookupRequest(TypedDict):
     cnpj: str
     """The CNPJ, as text, with or without punctuation. It may be alphanumeric (IN RFB 2.229/2024); its check digits are verified before anything is asked."""
     product: NotRequired[Literal["basic", "plus"]]
-    """Cadastro PJ Básica (basic) or Plus (plus). Absent is the product the organization's Direct Data settings name."""
+    """Cadastro PJ Básica (basic) or Plus (plus). Absent is basic."""
     purpose: Literal["onboarding", "fraud_prevention", "legal_obligation", "credit_protection", "contract_execution"]
     """Why the lookup is made (LGPD art. 6, I), recorded with it with its legal basis."""
 
@@ -2218,7 +2256,7 @@ class PersonLookupRequest(TypedDict):
     cpf: str
     """The CPF, as text, with or without punctuation; its check digits are verified before anything is asked."""
     include: NotRequired[list[Literal["aml"]]]
-    """aml also asks AML Vínculos: PEP, and óbito with its date. Absent asks Cadastro PF Plus alone."""
+    """aml also asks AML Vínculos (PEP, and óbito with its date), for one more credit. Absent asks Cadastro PF Plus alone, which is the default."""
     purpose: Literal["onboarding", "fraud_prevention", "legal_obligation", "credit_protection", "contract_execution"]
     """Why the lookup is made (LGPD art. 6, I), recorded with it with its legal basis: onboarding (art. 7, V), fraud_prevention (art. 7, IX), legal_obligation (art. 7, II), credit_protection (art. 7, X), contract_execution (art. 7, V)."""
 

@@ -28,11 +28,16 @@ Só usam a biblioteca padrão da linguagem, com duas exceções onde ela não te
 
 ## Consultas de CPF e CNPJ
 
-`lookups.person` e `lookups.business` consultam o cadastro de um CPF ou de um CNPJ sem abrir um case, e `lookups.get` lê uma consulta de novo. A resposta traz a conclusão do KUAA em `status` (`regular`, `irregular` ou `inconclusive`; `failed` numa consulta que não terminou), as `reasons`, os dados, em `provenance` de onde veio cada campo e, em `cost.credits`, os créditos cobrados. `purpose` é obrigatório. No sandbox (`kuaa_test_…`), o CPF `000.000.001-91` e o CNPJ `SA.NDB.OX0/0001-25` respondem `regular` com dados sintéticos. Em TypeScript:
+`lookups.person` e `lookups.business` consultam o cadastro de um CPF ou de um CNPJ sem abrir um case, e `lookups.get` lê uma consulta de novo. A resposta abre com `summary`, o que um cadastro precisa já decidido (`name`, `adult`, `alive`, `sanctioned`, `valid`…), e traz a conclusão do KUAA em `status` (`regular`, `irregular` ou `inconclusive`; `failed` numa consulta que não terminou), as `reasons`, os dados, em `provenance` de onde veio cada campo e, em `cost.credits`, os créditos cobrados (um por consulta respondida). `purpose` é obrigatório. No sandbox (`kuaa_test_…`), o CPF `000.000.001-91` e o CNPJ `SA.NDB.OX0/0001-25` respondem `regular` com dados sintéticos. Em TypeScript:
 
 ```ts
 const lookup = await kuaa.lookups.person({ cpf: "000.000.001-91", purpose: "onboarding" }, { idempotencyKey: "consulta-0001" });
-console.log(lookup.status, lookup.reasons, lookup.provenance.situacao_cadastral?.source);
+
+// O cadastro de um usuário só abre a conta quando summary.valid é verdadeiro.
+if (!lookup.summary?.valid) {
+  throw new Error(`abertura de conta negada: ${lookup.status} (${lookup.reasons.join(", ")})`);
+}
+console.log(lookup.summary.name, lookup.summary.adult, lookup.provenance.situacao_cadastral?.source);
 
 const company = await kuaa.lookups.business({ cnpj: "SA.NDB.OX0/0001-25", purpose: "onboarding" }, { idempotencyKey: "consulta-0002" });
 const again = await kuaa.lookups.get(lookup.id);

@@ -51,7 +51,7 @@ Os corpos das escritas são structs com `new(obrigatórios…)` e um método por
 
 ## Consultas de CPF e CNPJ
 
-Uma consulta lê o cadastro de um CPF ou de um CNPJ fora de qualquer case: o que a Receita Federal guarda (pelo bureau Direct Data), cruzado com as listas do KUAA. A resposta traz `status` (`regular`, `irregular` ou `inconclusive`, a conclusão do KUAA sob `rule_version`; `failed` numa consulta lida cujo processamento não terminou), `reasons`, os dados (`person` ou `company`), `provenance` (de onde veio cada campo e quando), `screening`, `sources` e `cost` (com os créditos cobrados em `credits`). Acima do limite diário de consultas, ela responde `inconclusive` com `daily_limit_reached`, sem consultar o bureau; consultas demais num minuto, pela chave ou pela organização, recebem um 429 (`rate_limited`) com `Retry-After`. `purpose` é obrigatório e fica registrado com a sua base legal na LGPD. Com uma chave `kuaa_test_…`, o sandbox responde dados sintéticos pelos valores mágicos (o CPF `000.000.001-91` e o CNPJ `SA.NDB.OX0/0001-25` respondem `regular`) e nunca consulta o bureau.
+Uma consulta lê o cadastro de um CPF ou de um CNPJ fora de qualquer case: o que a Receita Federal guarda (pelo bureau Direct Data), cruzado com as listas do KUAA. A resposta abre com `summary`, o que um cadastro precisa já decidido: numa pessoa, `name`, `birth_date`, `adult`, `alive`, `sanctioned` e `valid`; numa empresa, `name`, `opened_at`, `active`, `sanctioned` e `valid`. `valid` só é verdadeiro quando o `status` é `regular`, e o `summary` vem nulo numa consulta além do limite diário lida de novo. Vem também `status` (`regular`, `irregular` ou `inconclusive`, a conclusão do KUAA sob `rule_version`; `failed` numa consulta lida cujo processamento não terminou), `reasons`, os dados (`person` ou `company`), `provenance` (de onde veio cada campo e quando), `screening`, `sources` e `cost` (`credits` são os créditos cobrados: um por consulta de cadastro respondida, mais um com `include: ["aml"]`, e zero numa repetição do mesmo dia, no limite diário e no sandbox). Acima do limite diário de consultas, ela responde `inconclusive` com `daily_limit_reached`, sem consultar o bureau; consultas demais num minuto, pela chave ou pela organização, recebem um 429 (`rate_limited`) com `Retry-After`. `purpose` é obrigatório e fica registrado com a sua base legal na LGPD. Com uma chave `kuaa_test_…`, o sandbox responde dados sintéticos pelos valores mágicos (o CPF `000.000.001-91` e o CNPJ `SA.NDB.OX0/0001-25` respondem `regular`) e nunca consulta o bureau.
 
 ```rust
 use kuaa_io_sdk::{BusinessLookupRequest, BusinessLookupRequestPurpose, PersonLookupRequest, PersonLookupRequestPurpose};
@@ -60,7 +60,13 @@ let lookup = client
     .lookups()
     .idempotency_key("consulta-0001")
     .person(&PersonLookupRequest::new("000.000.001-91", PersonLookupRequestPurpose::Onboarding))?;
-println!("{:?} {:?}", lookup.status, lookup.reasons);
+
+// O cadastro de um usuário só abre a conta quando summary.valid é verdadeiro.
+let summary = match lookup.summary {
+    Some(summary) if summary.valid => summary,
+    _ => return Err(format!("abertura de conta negada: {:?} {:?}", lookup.status, lookup.reasons).into()),
+};
+println!("{:?} {:?}", summary.name, summary.adult);
 
 let company = client
     .lookups()
@@ -82,4 +88,4 @@ println!("{} {}", event.type_, event.data.case_id);
 
 Cada entrega leva `X-Arandu-Delivery-Id`, `X-Arandu-Timestamp` e `X-Arandu-Signature: sha256=hex(HMAC-SHA256(segredo, timestamp + "." + delivery_id + "." + corpo))`. Durante uma rotação vem uma linha de assinatura por segredo ativo, e basta uma conferir. Um timestamp a mais de 5 minutos do relógio é `WebhookError::InvalidSignature`. `headers` pode ser um `http::HeaderMap`, um `HashMap` ou uma lista de pares (uma por linha). Passe o corpo cru, antes de interpretar; o evento é um envelope CloudEvents 1.0 e deve ser deduplicado pelo `id`, porque a entrega é pelo menos uma vez.
 
-Versão do SDK: 0.2.0 · contrato da API: 1.0.0
+Versão do SDK: 0.2.1 · contrato da API: 1.0.0

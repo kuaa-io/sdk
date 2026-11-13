@@ -83,7 +83,7 @@ func TestTheContractReadsIntoTheIR(t *testing.T) {
 	}
 	for _, name := range []string{"Case", "Party", "Relationship", "Run", "Dossier", "Decision", "Document", "Webhook",
 		"WebhookEvent", "WebhookEventData", "Workflow", "WorkflowVersion", "BeneficialOwner", "StatementEntry", "Balance",
-		"Lookup", "LookupPerson", "LookupCompany", "LookupProvenance", "FieldProvenance", "LookupScreening", "ScreeningMatch",
+		"Lookup", "LookupPerson", "LookupCompany", "LookupSummary", "LookupProvenance", "FieldProvenance", "LookupScreening", "ScreeningMatch",
 		"ScreeningSource", "LookupSource", "LookupCost"} {
 		if models[name] == nil {
 			t.Fatalf("model %s missing", name)

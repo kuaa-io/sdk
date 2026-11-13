@@ -40,7 +40,7 @@ public final class PersonLookupRequest {
         return cpf;
     }
 
-    /** @return aml also asks AML Vínculos: PEP, and óbito with its date. Absent asks Cadastro PF Plus alone. (null when left out) */
+    /** @return aml also asks AML Vínculos (PEP, and óbito with its date), for one more credit. Absent asks Cadastro PF Plus alone, which is the default. (null when left out) */
     public List<String> getInclude() {
         return include;
     }
@@ -84,7 +84,7 @@ public final class PersonLookupRequest {
         }
 
         /**
-         * @param include aml also asks AML Vínculos: PEP, and óbito with its date. Absent asks Cadastro PF Plus alone.
+         * @param include aml also asks AML Vínculos (PEP, and óbito with its date), for one more credit. Absent asks Cadastro PF Plus alone, which is the default.
          * @return this builder
          */
         public Builder include(List<String> include) {

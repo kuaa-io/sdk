@@ -484,8 +484,7 @@ final class BusinessLookupRequest {
   /// RFB 2.229/2024); its check digits are verified before anything is asked.
   final String cnpj;
 
-  /// Cadastro PJ Básica (basic) or Plus (plus). Absent is the product the
-  /// organization's Direct Data settings name.
+  /// Cadastro PJ Básica (basic) or Plus (plus). Absent is basic.
   ///
   /// One of `basic`, `plus`.
   final String? product;
@@ -2713,6 +2712,7 @@ final class Lookup {
     required this.screening,
     required this.sources,
     required this.status,
+    this.summary,
   });
 
   /// A Lookup out of the API's JSON.
@@ -2745,6 +2745,10 @@ final class Lookup {
         (value) => LookupSource.fromJson(readObject(value)),
       ),
       status: json['status'] as String,
+      summary: readOptional(
+        json['summary'],
+        (value) => LookupSummary.fromJson(readObject(value)),
+      ),
     );
   }
 
@@ -2814,6 +2818,12 @@ final class Lookup {
   /// One of `regular`, `irregular`, `inconclusive`, `failed`.
   final String status;
 
+  /// Leads the answer: what a sign-up form needs, decided. A person carries
+  /// name, birth_date, adult, alive, sanctioned and valid; a company name,
+  /// opened_at, active, sanctioned and valid. Null on a lookup past the daily
+  /// limit read back.
+  final LookupSummary? summary;
+
   /// The JSON the API answers.
   Map<String, Object?> toJson() => {
     'company': ?company?.toJson(),
@@ -2834,6 +2844,7 @@ final class Lookup {
     'screening': screening.toJson(),
     'sources': sources.map((item) => item.toJson()).toList(),
     'status': status,
+    'summary': ?summary?.toJson(),
   };
 }
 
@@ -3174,6 +3185,75 @@ final class LookupSource {
     'reason': ?reason,
     'retrieved_at': ?retrievedAt,
     'source': source,
+  };
+}
+
+/// Leads the answer: what a sign-up form needs, decided. A person carries name,
+/// birth_date, adult, alive, sanctioned and valid; a company name, opened_at,
+/// active, sanctioned and valid. Null on a lookup past the daily limit read
+/// back.
+final class LookupSummary {
+  const LookupSummary({
+    this.active,
+    this.adult,
+    this.alive,
+    this.birthDate,
+    this.name,
+    this.openedAt,
+    required this.sanctioned,
+    required this.valid,
+  });
+
+  /// A LookupSummary out of the API's JSON.
+  factory LookupSummary.fromJson(Map<String, Object?> json) {
+    return LookupSummary(
+      active: json['active'] as bool?,
+      adult: json['adult'] as bool?,
+      alive: json['alive'] as bool?,
+      birthDate: json['birth_date'] as String?,
+      name: json['name'] as String?,
+      openedAt: json['opened_at'] as String?,
+      sanctioned: json['sanctioned'] as bool,
+      valid: json['valid'] as bool,
+    );
+  }
+
+  /// A company: whether the situação cadastral is ATIVA, null when unknown.
+  final bool? active;
+
+  /// A person: 18 or older on the lookup's date, in Brasília; null when the
+  /// birth date is unknown. A minor is the reason minor, not an irregularity.
+  final bool? adult;
+
+  /// A person: false when the registry holds óbito, null when it could not be
+  /// read.
+  final bool? alive;
+
+  /// A person: the birth date.
+  final String? birthDate;
+
+  /// The person's name, or the company's razão social.
+  final String? name;
+
+  /// A company: the data de fundação (abertura).
+  final String? openedAt;
+
+  /// A sanctions list of KUAA holds the CPF or CNPJ itself.
+  final bool sanctioned;
+
+  /// True only when status is regular.
+  final bool valid;
+
+  /// The JSON the API answers.
+  Map<String, Object?> toJson() => {
+    'active': ?active,
+    'adult': ?adult,
+    'alive': ?alive,
+    'birth_date': ?birthDate,
+    'name': ?name,
+    'opened_at': ?openedAt,
+    'sanctioned': sanctioned,
+    'valid': valid,
   };
 }
 
@@ -3793,8 +3873,8 @@ final class PersonLookupRequest {
   /// verified before anything is asked.
   final String cpf;
 
-  /// aml also asks AML Vínculos: PEP, and óbito with its date. Absent asks
-  /// Cadastro PF Plus alone.
+  /// aml also asks AML Vínculos (PEP, and óbito with its date), for one more
+  /// credit. Absent asks Cadastro PF Plus alone, which is the default.
   final List<String>? include;
 
   /// Why the lookup is made (LGPD art. 6, I), recorded with it with its legal

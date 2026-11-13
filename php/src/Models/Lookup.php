@@ -46,6 +46,8 @@ final class Lookup
          * @var 'regular'|'irregular'|'inconclusive'|'failed'
          */
         public readonly string $status,
+        /** Leads the answer: what a sign-up form needs, decided. A person carries name, birth_date, adult, alive, sanctioned and valid; a company name, opened_at, active, sanctioned and valid. Null on a lookup past the daily limit read back. */
+        public readonly ?LookupSummary $summary,
     ) {
     }
 
@@ -73,6 +75,7 @@ final class Lookup
             screening: LookupScreening::fromArray($data['screening']),
             sources: array_map(static fn (array $item) => LookupSource::fromArray($item), $data['sources']),
             status: $data['status'],
+            summary: isset($data['summary']) ? LookupSummary::fromArray($data['summary']) : null,
         );
     }
 }

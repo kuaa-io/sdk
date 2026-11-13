@@ -7,7 +7,7 @@ from ._errors import KuaaError
 from ._pagination import Page
 from ._services import BillingService, CaseCaptureSessionsService, CaseChipChallengesService, CaseChipReadsService, CaseDocumentsService, CaseMediaService, CaseOwnershipService, CasePartiesService, CaseTagsService, CasesService, HealthService, LookupsService, PartiesService, WebhooksService, WorkflowsService
 from ._version import API_VERSION, DEFAULT_BASE_URL, VERSION
-from .models import AddPartyRequest, AddPartyRequestRelationship, AddedParty, Balance, BeneficialOwner, BeneficialOwnerResolution, BusinessLookupRequest, Capture, CaptureDocument, CaptureForm, CaptureSession, CaptureSessionIssued, CaptureSessionList, CaptureSessionRequest, CaptureSessionWorkflow, Case, CaseDecision, CasePatchRequest, CaseRequest, CaseRequestParty, CaseSummary, CaseTagList, CaseTagsRequest, Check, ChipChallenge, ChipChallengeRequest, ChipOutcomes, ChipRead, ChipReadRequest, CustomStatus, Decision, Document, DocumentDecision, DocumentList, Dossier, DossierParty, DossierWorkflow, Evidence, FieldProvenance, Finding, HealthReport, HealthReportCheck, Identity, Lookup, LookupCompany, LookupCost, LookupPerson, LookupProvenance, LookupScreening, LookupSource, Monitoring, OwnershipDeclaration, OwnershipExemption, OwnershipPath, OwnershipRequest, OwnershipRequestDeclaration, OwnershipResolution, Party, PartyProfile, PartyProfileCase, PartyProfileTag, PartySummary, PersonLookupRequest, Policy, Relationship, Review, Run, RunWorkflow, Screening, ScreeningMatch, ScreeningSource, StatementEntry, SubmitRequest, Tag, UnresolvedOwnership, Webhook, WebhookCreated, WebhookEvent, WebhookEventData, WebhookList, WebhookRequest, Workflow, WorkflowList, WorkflowStep, WorkflowVersion
+from .models import AddPartyRequest, AddPartyRequestRelationship, AddedParty, Balance, BeneficialOwner, BeneficialOwnerResolution, BusinessLookupRequest, Capture, CaptureDocument, CaptureForm, CaptureSession, CaptureSessionIssued, CaptureSessionList, CaptureSessionRequest, CaptureSessionWorkflow, Case, CaseDecision, CasePatchRequest, CaseRequest, CaseRequestParty, CaseSummary, CaseTagList, CaseTagsRequest, Check, ChipChallenge, ChipChallengeRequest, ChipOutcomes, ChipRead, ChipReadRequest, CustomStatus, Decision, Document, DocumentDecision, DocumentList, Dossier, DossierParty, DossierWorkflow, Evidence, FieldProvenance, Finding, HealthReport, HealthReportCheck, Identity, Lookup, LookupCompany, LookupCost, LookupPerson, LookupProvenance, LookupScreening, LookupSource, LookupSummary, Monitoring, OwnershipDeclaration, OwnershipExemption, OwnershipPath, OwnershipRequest, OwnershipRequestDeclaration, OwnershipResolution, Party, PartyProfile, PartyProfileCase, PartyProfileTag, PartySummary, PersonLookupRequest, Policy, Relationship, Review, Run, RunWorkflow, Screening, ScreeningMatch, ScreeningSource, StatementEntry, SubmitRequest, Tag, UnresolvedOwnership, Webhook, WebhookCreated, WebhookEvent, WebhookEventData, WebhookList, WebhookRequest, Workflow, WorkflowList, WorkflowStep, WorkflowVersion
 from .webhooks import (
     WEBHOOK_HEADER_DELIVERY_ID,
     WEBHOOK_HEADER_SIGNATURE,
@@ -100,6 +100,7 @@ __all__ = [
     "LookupProvenance",
     "LookupScreening",
     "LookupSource",
+    "LookupSummary",
     "Monitoring",
     "OwnershipDeclaration",
     "OwnershipExemption",

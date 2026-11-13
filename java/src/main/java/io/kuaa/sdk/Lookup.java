@@ -54,8 +54,9 @@ public final class Lookup {
     private final LookupScreening screening;
     private final List<LookupSource> sources;
     private final String status;
+    private final LookupSummary summary;
 
-    Lookup(LookupCompany company, LookupCost cost, String createdAt, String document, String environment, String id, String kind, String legalBasis, boolean livemode, String object, LookupPerson person, LookupProvenance provenance, String purpose, List<String> reasons, String ruleVersion, LookupScreening screening, List<LookupSource> sources, String status) {
+    Lookup(LookupCompany company, LookupCost cost, String createdAt, String document, String environment, String id, String kind, String legalBasis, boolean livemode, String object, LookupPerson person, LookupProvenance provenance, String purpose, List<String> reasons, String ruleVersion, LookupScreening screening, List<LookupSource> sources, String status, LookupSummary summary) {
         this.company = company;
         this.cost = cost;
         this.createdAt = createdAt;
@@ -74,6 +75,7 @@ public final class Lookup {
         this.screening = screening;
         this.sources = sources;
         this.status = status;
+        this.summary = summary;
     }
 
     static Lookup fromJson(Map<String, Object> data) {
@@ -95,7 +97,8 @@ public final class Lookup {
                 Json.required(data, "rule_version", Json::asString),
                 Json.required(data, "screening", Json.model(LookupScreening::fromJson)),
                 Json.required(data, "sources", Json.list(Json.model(LookupSource::fromJson))),
-                Json.required(data, "status", Json::asString));
+                Json.required(data, "status", Json::asString),
+                Json.optional(data, "summary", Json.model(LookupSummary::fromJson)));
     }
 
     /** @return Present on a business lookup. (null when the API sends none) */
@@ -188,8 +191,13 @@ public final class Lookup {
         return status;
     }
 
+    /** @return Leads the answer: what a sign-up form needs, decided. A person carries name, birth_date, adult, alive, sanctioned and valid; a company name, opened_at, active, sanctioned and valid. Null on a lookup past the daily limit read back. (null when the API sends none) */
+    public LookupSummary getSummary() {
+        return summary;
+    }
+
     @Override
     public String toString() {
-        return "Lookup{" + "company=" + company + ", cost=" + cost + ", createdAt=" + createdAt + ", document=" + document + ", environment=" + environment + ", id=" + id + ", kind=" + kind + ", legalBasis=" + legalBasis + ", livemode=" + livemode + ", object=" + object + ", person=" + person + ", provenance=" + provenance + ", purpose=" + purpose + ", reasons=" + reasons + ", ruleVersion=" + ruleVersion + ", screening=" + screening + ", sources=" + sources + ", status=" + status + "}";
+        return "Lookup{" + "company=" + company + ", cost=" + cost + ", createdAt=" + createdAt + ", document=" + document + ", environment=" + environment + ", id=" + id + ", kind=" + kind + ", legalBasis=" + legalBasis + ", livemode=" + livemode + ", object=" + object + ", person=" + person + ", provenance=" + provenance + ", purpose=" + purpose + ", reasons=" + reasons + ", ruleVersion=" + ruleVersion + ", screening=" + screening + ", sources=" + sources + ", status=" + status + ", summary=" + summary + "}";
     }
 }

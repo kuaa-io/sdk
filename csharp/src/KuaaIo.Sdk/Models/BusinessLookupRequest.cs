@@ -34,7 +34,7 @@ public sealed record BusinessLookupRequest
     [JsonPropertyName("cnpj")]
     public required string Cnpj { get; init; }
 
-    /// <summary>Cadastro PJ Básica (basic) or Plus (plus). Absent is the product the organization's Direct Data settings name. Left out of the request when null.</summary>
+    /// <summary>Cadastro PJ Básica (basic) or Plus (plus). Absent is basic. Left out of the request when null.</summary>
     [JsonPropertyName("product")]
     public string? Product { get; init; }
 

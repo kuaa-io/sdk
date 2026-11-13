@@ -654,6 +654,9 @@ pub struct Lookup {
     pub sources: Vec<LookupSource>,
     /// KUAA's conclusion under rule_version: irregular when the situação is a known one other than REGULAR (CPF) or ATIVA (CNPJ), when the person died, or when a sanctions list holds the document itself; inconclusive when the registry could not be read or held nothing, the situação is empty or unknown, óbito could not be read, a sanctions list holds the name only, or no list could be read; regular otherwise. A PEP is a reason, not an irregularity. failed is a lookup GET reads whose processing did not finish; retrying the same day is answered from the bureau's paid answer.
     pub status: LookupStatus,
+    /// Leads the answer: what a sign-up form needs, decided. A person carries name, birth_date, adult, alive, sanctioned and valid; a company name, opened_at, active, sanctioned and valid. Null on a lookup past the daily limit read back.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub summary: Option<LookupSummary>,
 }
 
 /// Present on a business lookup.
@@ -769,6 +772,34 @@ pub struct LookupSource {
     pub retrieved_at: Option<String>,
     /// directd:<product>, or kuaa:sandbox:<product>.
     pub source: String,
+}
+
+/// Leads the answer: what a sign-up form needs, decided. A person carries name, birth_date, adult, alive, sanctioned and valid; a company name, opened_at, active, sanctioned and valid. Null on a lookup past the daily limit read back.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct LookupSummary {
+    /// A company: whether the situação cadastral is ATIVA, null when unknown.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub active: Option<bool>,
+    /// A person: 18 or older on the lookup's date, in Brasília; null when the birth date is unknown. A minor is the reason minor, not an irregularity.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub adult: Option<bool>,
+    /// A person: false when the registry holds óbito, null when it could not be read.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub alive: Option<bool>,
+    /// A person: the birth date.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub birth_date: Option<String>,
+    /// The person's name, or the company's razão social.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub name: Option<String>,
+    /// A company: the data de fundação (abertura).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub opened_at: Option<String>,
+    /// A sanctions list of KUAA holds the CPF or CNPJ itself.
+    pub sanctioned: bool,
+    /// True only when status is regular.
+    pub valid: bool,
 }
 
 /// Monitoring is an object of KUAA's API.
@@ -1529,7 +1560,7 @@ impl AddPartyRequestRelationship {
 pub struct BusinessLookupRequest {
     /// The CNPJ, as text, with or without punctuation. It may be alphanumeric (IN RFB 2.229/2024); its check digits are verified before anything is asked.
     pub cnpj: String,
-    /// Cadastro PJ Básica (basic) or Plus (plus). Absent is the product the organization's Direct Data settings name.
+    /// Cadastro PJ Básica (basic) or Plus (plus). Absent is basic.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub product: Option<BusinessLookupRequestProduct>,
     /// Why the lookup is made (LGPD art. 6, I), recorded with it with its legal basis.
@@ -1546,7 +1577,7 @@ impl BusinessLookupRequest {
         }
     }
 
-    /// Cadastro PJ Básica (basic) or Plus (plus). Absent is the product the organization's Direct Data settings name.
+    /// Cadastro PJ Básica (basic) or Plus (plus). Absent is basic.
     pub fn product(mut self, product: impl Into<BusinessLookupRequestProduct>) -> Self {
         self.product = Some(product.into());
         self
@@ -2251,7 +2282,7 @@ impl OwnershipRequestDeclaration {
 pub struct PersonLookupRequest {
     /// The CPF, as text, with or without punctuation; its check digits are verified before anything is asked.
     pub cpf: String,
-    /// aml also asks AML Vínculos: PEP, and óbito with its date. Absent asks Cadastro PF Plus alone.
+    /// aml also asks AML Vínculos (PEP, and óbito with its date), for one more credit. Absent asks Cadastro PF Plus alone, which is the default.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub include: Option<Vec<PersonLookupRequestInclude>>,
     /// Why the lookup is made (LGPD art. 6, I), recorded with it with its legal basis: onboarding (art. 7, V), fraud_prevention (art. 7, IX), legal_obligation (art. 7, II), credit_protection (art. 7, X), contract_execution (art. 7, V).
@@ -2268,7 +2299,7 @@ impl PersonLookupRequest {
         }
     }
 
-    /// aml also asks AML Vínculos: PEP, and óbito with its date. Absent asks Cadastro PF Plus alone.
+    /// aml also asks AML Vínculos (PEP, and óbito with its date), for one more credit. Absent asks Cadastro PF Plus alone, which is the default.
     pub fn include(mut self, include: Vec<PersonLookupRequestInclude>) -> Self {
         self.include = Some(include);
         self
@@ -2648,7 +2679,7 @@ impl<'de> Deserialize<'de> for BeneficialOwnerBasis {
     }
 }
 
-/// The values of `BusinessLookupRequest.product`. Cadastro PJ Básica (basic) or Plus (plus). Absent is the product the organization's Direct Data settings name.
+/// The values of `BusinessLookupRequest.product`. Cadastro PJ Básica (basic) or Plus (plus). Absent is basic.
 ///
 /// A value this SDK does not know yet is kept, as it came, in
 /// [`BusinessLookupRequestProduct::Unrecognized`].
@@ -7348,7 +7379,7 @@ impl<'de> Deserialize<'de> for PartySummaryKind {
     }
 }
 
-/// The values of `PersonLookupRequest.include`. aml also asks AML Vínculos: PEP, and óbito with its date. Absent asks Cadastro PF Plus alone.
+/// The values of `PersonLookupRequest.include`. aml also asks AML Vínculos (PEP, and óbito with its date), for one more credit. Absent asks Cadastro PF Plus alone, which is the default.
 ///
 /// A value this SDK does not know yet is kept, as it came, in
 /// [`PersonLookupRequestInclude::Unrecognized`].

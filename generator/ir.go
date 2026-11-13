@@ -317,6 +317,7 @@ var overrides = map[string]string{
 	"Lookup.provenance":                    "LookupProvenance",
 	"Lookup.screening":                     "LookupScreening",
 	"Lookup.sources":                       "LookupSource",
+	"Lookup.summary":                       "LookupSummary",
 	"LookupScreening.matches":              "ScreeningMatch",
 	"LookupScreening.sources":              "ScreeningSource",
 	// Every property of the provenance is one field's origin.

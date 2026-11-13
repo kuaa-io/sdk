@@ -157,7 +157,7 @@ defmodule Kuaa.BusinessLookupRequest do
 
   @typedoc """
   * `cnpj`: The CNPJ, as text, with or without punctuation. It may be alphanumeric (IN RFB 2.229/2024); its check digits are verified before anything is asked.
-  * `product` (optional; one of `"basic"`, `"plus"`): Cadastro PJ Básica (basic) or Plus (plus). Absent is the product the organization's Direct Data settings name.
+  * `product` (optional; one of `"basic"`, `"plus"`): Cadastro PJ Básica (basic) or Plus (plus). Absent is basic.
   * `purpose` (one of `"onboarding"`, `"fraud_prevention"`, `"legal_obligation"`, `"credit_protection"`, `"contract_execution"`): Why the lookup is made (LGPD art. 6, I), recorded with it with its legal basis.
   """
   @type t :: %__MODULE__{
@@ -694,7 +694,7 @@ defmodule Kuaa.PersonLookupRequest do
 
   @typedoc """
   * `cpf`: The CPF, as text, with or without punctuation; its check digits are verified before anything is asked.
-  * `include` (optional): aml also asks AML Vínculos: PEP, and óbito with its date. Absent asks Cadastro PF Plus alone.
+  * `include` (optional): aml also asks AML Vínculos (PEP, and óbito with its date), for one more credit. Absent asks Cadastro PF Plus alone, which is the default.
   * `purpose` (one of `"onboarding"`, `"fraud_prevention"`, `"legal_obligation"`, `"credit_protection"`, `"contract_execution"`): Why the lookup is made (LGPD art. 6, I), recorded with it with its legal basis: onboarding (art. 7, V), fraud_prevention (art. 7, IX), legal_obligation (art. 7, II), credit_protection (art. 7, X), contract_execution (art. 7, V).
   """
   @type t :: %__MODULE__{

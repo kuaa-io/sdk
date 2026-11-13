@@ -147,7 +147,7 @@ export interface BeneficialOwnerResolution {
 export interface BusinessLookupRequest {
   /** The CNPJ, as text, with or without punctuation. It may be alphanumeric (IN RFB 2.229/2024); its check digits are verified before anything is asked. */
   cnpj: string;
-  /** Cadastro PJ Básica (basic) or Plus (plus). Absent is the product the organization's Direct Data settings name. */
+  /** Cadastro PJ Básica (basic) or Plus (plus). Absent is basic. */
   product?: "basic" | "plus";
   /** Why the lookup is made (LGPD art. 6, I), recorded with it with its legal basis. */
   purpose: "onboarding" | "fraud_prevention" | "legal_obligation" | "credit_protection" | "contract_execution";
@@ -724,6 +724,8 @@ export interface Lookup {
   sources: LookupSource[];
   /** KUAA's conclusion under rule_version: irregular when the situação is a known one other than REGULAR (CPF) or ATIVA (CNPJ), when the person died, or when a sanctions list holds the document itself; inconclusive when the registry could not be read or held nothing, the situação is empty or unknown, óbito could not be read, a sanctions list holds the name only, or no list could be read; regular otherwise. A PEP is a reason, not an irregularity. failed is a lookup GET reads whose processing did not finish; retrying the same day is answered from the bureau's paid answer. */
   status: "regular" | "irregular" | "inconclusive" | "failed";
+  /** Leads the answer: what a sign-up form needs, decided. A person carries name, birth_date, adult, alive, sanctioned and valid; a company name, opened_at, active, sanctioned and valid. Null on a lookup past the daily limit read back. */
+  summary?: LookupSummary | null;
 }
 
 /** Present on a business lookup. */
@@ -800,6 +802,26 @@ export interface LookupSource {
   retrieved_at?: string | null;
   /** directd:<product>, or kuaa:sandbox:<product>. */
   source: string;
+}
+
+/** Leads the answer: what a sign-up form needs, decided. A person carries name, birth_date, adult, alive, sanctioned and valid; a company name, opened_at, active, sanctioned and valid. Null on a lookup past the daily limit read back. */
+export interface LookupSummary {
+  /** A company: whether the situação cadastral is ATIVA, null when unknown. */
+  active?: boolean | null;
+  /** A person: 18 or older on the lookup's date, in Brasília; null when the birth date is unknown. A minor is the reason minor, not an irregularity. */
+  adult?: boolean | null;
+  /** A person: false when the registry holds óbito, null when it could not be read. */
+  alive?: boolean | null;
+  /** A person: the birth date. */
+  birth_date?: string | null;
+  /** The person's name, or the company's razão social. */
+  name?: string | null;
+  /** A company: the data de fundação (abertura). */
+  opened_at?: string | null;
+  /** A sanctions list of KUAA holds the CPF or CNPJ itself. */
+  sanctioned: boolean;
+  /** True only when status is regular. */
+  valid: boolean;
 }
 
 /** Monitoring is an object of KUAA's API. */
@@ -962,7 +984,7 @@ export interface PartySummary {
 export interface PersonLookupRequest {
   /** The CPF, as text, with or without punctuation; its check digits are verified before anything is asked. */
   cpf: string;
-  /** aml also asks AML Vínculos: PEP, and óbito with its date. Absent asks Cadastro PF Plus alone. */
+  /** aml also asks AML Vínculos (PEP, and óbito with its date), for one more credit. Absent asks Cadastro PF Plus alone, which is the default. */
   include?: "aml"[];
   /** Why the lookup is made (LGPD art. 6, I), recorded with it with its legal basis: onboarding (art. 7, V), fraud_prevention (art. 7, IX), legal_obligation (art. 7, II), credit_protection (art. 7, X), contract_execution (art. 7, V). */
   purpose: "onboarding" | "fraud_prevention" | "legal_obligation" | "credit_protection" | "contract_execution";

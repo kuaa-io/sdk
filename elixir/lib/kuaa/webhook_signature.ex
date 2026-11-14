@@ -18,15 +18,15 @@ defmodule Kuaa.WebhookSignature do
 
   @doc "The header with the delivery id, the same on every retry."
   @spec header_delivery_id() :: String.t()
-  def header_delivery_id, do: "X-Arandu-Delivery-Id"
+  def header_delivery_id, do: "X-KUAA-Delivery-Id"
 
   @doc "The header with the Unix time, in seconds, the attempt was signed at."
   @spec header_timestamp() :: String.t()
-  def header_timestamp, do: "X-Arandu-Timestamp"
+  def header_timestamp, do: "X-KUAA-Timestamp"
 
   @doc "The header with the signatures, one line per secret still signing."
   @spec header_signature() :: String.t()
-  def header_signature, do: "X-Arandu-Signature"
+  def header_signature, do: "X-KUAA-Signature"
 
   @doc "How far from now a delivery's timestamp may be, either way, in seconds."
   @spec tolerance_seconds() :: pos_integer()
@@ -39,7 +39,7 @@ defmodule Kuaa.WebhookSignature do
   The signature is
   `sha256=hex(HMAC-SHA256(secret, timestamp <> "." <> delivery_id <> "." <> body))`,
   keyed with the endpoint's secret exactly as it was shown; during a rotation
-  the X-Arandu-Signature header comes once per secret, and any one matching is
+  the X-KUAA-Signature header comes once per secret, and any one matching is
   enough. A timestamp more than five minutes from now is refused. Pass the
   body exactly as it arrived, before parsing it; `headers` is a map or a list
   of name and value pairs (a value may be a list of lines), names in any case.

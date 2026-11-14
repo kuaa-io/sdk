@@ -225,7 +225,7 @@ func TestWebhookVectors(t *testing.T) {
 	if _, err := VerifyWebhook("whsec_x", http.Header{}, nil); !errors.Is(err, ErrWebhookSignature) {
 		t.Errorf("an unsigned delivery: %v", err)
 	}
-	if !strings.HasPrefix(WebhookHeaderSignature, "X-Arandu-") {
+	if !strings.HasPrefix(WebhookHeaderSignature, "X-KUAA-") {
 		t.Error("header")
 	}
 }

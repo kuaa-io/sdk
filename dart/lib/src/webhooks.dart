@@ -5,13 +5,13 @@ import 'package:crypto/crypto.dart';
 import 'models.dart';
 
 /// The header with the delivery id, the same on every retry.
-const webhookHeaderDeliveryId = 'X-Arandu-Delivery-Id';
+const webhookHeaderDeliveryId = 'X-KUAA-Delivery-Id';
 
 /// The header with the Unix time, in seconds, the attempt was signed at.
-const webhookHeaderTimestamp = 'X-Arandu-Timestamp';
+const webhookHeaderTimestamp = 'X-KUAA-Timestamp';
 
 /// The header with the signatures, one line per secret still signing.
-const webhookHeaderSignature = 'X-Arandu-Signature';
+const webhookHeaderSignature = 'X-KUAA-Signature';
 
 /// How far from now a delivery's timestamp may be, either way.
 const webhookTolerance = Duration(minutes: 5);
@@ -41,7 +41,7 @@ class WebhookVerificationException implements Exception {
 /// The signature is
 /// `sha256=hex(HMAC-SHA256(secret, timestamp + "." + delivery_id + "." + body))`,
 /// keyed with the endpoint's [secret] exactly as it was shown; during a
-/// rotation the X-Arandu-Signature header comes once per secret, and any one
+/// rotation the X-KUAA-Signature header comes once per secret, and any one
 /// matching is enough. A timestamp more than five minutes from now is
 /// refused. [headers] are the request's, names in any case, each a `String`
 /// or a `List<String>` of its lines; [body] is a `String` or the bytes

@@ -7,11 +7,11 @@ use sha2::Sha256;
 use crate::models::WebhookEvent;
 
 /// The header with the delivery id, the same on every retry.
-pub const WEBHOOK_HEADER_DELIVERY_ID: &str = "X-Arandu-Delivery-Id";
+pub const WEBHOOK_HEADER_DELIVERY_ID: &str = "X-KUAA-Delivery-Id";
 /// The header with the Unix time, in seconds, the attempt was signed at.
-pub const WEBHOOK_HEADER_TIMESTAMP: &str = "X-Arandu-Timestamp";
+pub const WEBHOOK_HEADER_TIMESTAMP: &str = "X-KUAA-Timestamp";
 /// The header with the signatures, one line per secret still signing.
-pub const WEBHOOK_HEADER_SIGNATURE: &str = "X-Arandu-Signature";
+pub const WEBHOOK_HEADER_SIGNATURE: &str = "X-KUAA-Signature";
 
 /// How far from now a delivery's timestamp may be, either way.
 pub const WEBHOOK_TOLERANCE: Duration = Duration::from_secs(300);
@@ -58,7 +58,7 @@ impl std::error::Error for WebhookError {
 /// envelope. The signature is
 /// `sha256=hex(HMAC-SHA256(secret, timestamp + "." + delivery_id + "." + body))`,
 /// keyed with the endpoint's secret exactly as it was shown; during a
-/// rotation the X-Arandu-Signature header comes once per secret, and any one
+/// rotation the X-KUAA-Signature header comes once per secret, and any one
 /// matching is enough. A timestamp more than five minutes from now is
 /// refused. Pass the body exactly as it arrived, before parsing it, and
 /// deduplicate on the event's id: delivery is at least once.

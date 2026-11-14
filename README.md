@@ -22,7 +22,7 @@ Todos fazem o mesmo, com a mesma versão (`VERSION`):
 - listas paginadas por cursor, com iterador que percorre todas as páginas;
 - `Idempotency-Key` nas escritas;
 - erros tipados, com as mensagens de cada campo, o `Retry-After` e o `X-Request-ID`;
-- verificação dos webhooks no esquema do KUAA (`X-Arandu-Delivery-Id`, `X-Arandu-Timestamp`, `X-Arandu-Signature: sha256=…`, uma linha por segredo na rotação, tolerância de 5 minutos) e leitura tipada do envelope CloudEvents 1.0.
+- verificação dos webhooks no esquema do KUAA (`X-KUAA-Delivery-Id`, `X-KUAA-Timestamp`, `X-KUAA-Signature: sha256=…`, uma linha por segredo na rotação, tolerância de 5 minutos) e leitura tipada do envelope CloudEvents 1.0.
 
 Só usam a biblioteca padrão da linguagem, com duas exceções onde ela não tem HTTP, JSON ou HMAC: Dart (`http` e `crypto`, do próprio time do Dart) e Rust (`serde`, `ureq`, `hmac`, `sha2`).
 

@@ -5,11 +5,11 @@ import Foundation
 #endif
 
 /// The header with the delivery id, the same on every retry.
-public let webhookHeaderDeliveryID = "X-Arandu-Delivery-Id"
+public let webhookHeaderDeliveryID = "X-KUAA-Delivery-Id"
 /// The header with the Unix time, in seconds, the attempt was signed at.
-public let webhookHeaderTimestamp = "X-Arandu-Timestamp"
+public let webhookHeaderTimestamp = "X-KUAA-Timestamp"
 /// The header with the signatures, one line per secret still signing.
-public let webhookHeaderSignature = "X-Arandu-Signature"
+public let webhookHeaderSignature = "X-KUAA-Signature"
 
 /// How far from now, in seconds, a delivery's timestamp may be, either way.
 public let webhookTolerance: TimeInterval = 300
@@ -32,7 +32,7 @@ public enum WebhookVerificationError: Error, Sendable, Equatable {
     /// envelope. The signature is
     /// `sha256=hex(HMAC-SHA256(secret, timestamp + "." + delivery_id + "." + body))`,
     /// keyed with the endpoint's secret exactly as it was shown; during a
-    /// rotation the X-Arandu-Signature header comes once per secret, and any
+    /// rotation the X-KUAA-Signature header comes once per secret, and any
     /// one matching is enough. A timestamp more than five minutes from now is
     /// refused. Pass the body exactly as it arrived, before parsing it, and
     /// deduplicate on the event's id: delivery is at least once.

@@ -11,9 +11,9 @@ from collections.abc import Iterable, Mapping
 
 from .models import WebhookEvent
 
-WEBHOOK_HEADER_DELIVERY_ID = "X-Arandu-Delivery-Id"
-WEBHOOK_HEADER_TIMESTAMP = "X-Arandu-Timestamp"
-WEBHOOK_HEADER_SIGNATURE = "X-Arandu-Signature"
+WEBHOOK_HEADER_DELIVERY_ID = "X-KUAA-Delivery-Id"
+WEBHOOK_HEADER_TIMESTAMP = "X-KUAA-Timestamp"
+WEBHOOK_HEADER_SIGNATURE = "X-KUAA-Signature"
 
 WEBHOOK_TOLERANCE_SECONDS = 300
 """How far from now a delivery's timestamp may be, either way."""
@@ -32,7 +32,7 @@ class WebhookVerificationError(Exception):
 
 
 def _values(headers: Mapping[str, str | Iterable[str]], name: str) -> list[str]:
-    """Every value of a header, in any case; a Rack-style HTTP_X_ARANDU_… key names it too."""
+    """Every value of a header, in any case; a Rack-style HTTP_X_KUAA_… key names it too."""
     out: list[str] = []
     wanted = name.lower()
     for key, value in headers.items():
@@ -52,7 +52,7 @@ def verify_webhook(secret: str, headers: Mapping[str, str | Iterable[str]], body
 
     The signature is ``sha256=hex(HMAC-SHA256(secret, timestamp + "." +
     delivery_id + "." + body))``, keyed with the endpoint's secret exactly as
-    it was shown; during a rotation the X-Arandu-Signature header comes once
+    it was shown; during a rotation the X-KUAA-Signature header comes once
     per secret, and any one matching is enough. A timestamp more than five
     minutes from now is refused. Pass the body exactly as it arrived, before
     parsing it, and deduplicate on the event's id: delivery is at least once.

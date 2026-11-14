@@ -100,6 +100,6 @@ if err != nil {
 fmt.Println(event.Type, event.Data.CaseID, event.Data.Livemode)
 ```
 
-Cada entrega leva `X-Arandu-Delivery-Id`, `X-Arandu-Timestamp` e `X-Arandu-Signature: sha256=hex(HMAC-SHA256(segredo, timestamp + "." + delivery_id + "." + corpo))`. Durante uma rotação vem uma linha de assinatura por segredo ativo, e basta uma conferir. Um timestamp a mais de 5 minutos do relógio é recusado. Leia o corpo cru e verifique antes de interpretar; o evento é um envelope CloudEvents 1.0 (`kuaa.WebhookEvent`) e deve ser deduplicado pelo `ID`, porque a entrega é pelo menos uma vez.
+Cada entrega leva `X-KUAA-Delivery-Id`, `X-KUAA-Timestamp` e `X-KUAA-Signature: sha256=hex(HMAC-SHA256(segredo, timestamp + "." + delivery_id + "." + corpo))`. Durante uma rotação vem uma linha de assinatura por segredo ativo, e basta uma conferir. Um timestamp a mais de 5 minutos do relógio é recusado. Leia o corpo cru e verifique antes de interpretar; o evento é um envelope CloudEvents 1.0 (`kuaa.WebhookEvent`) e deve ser deduplicado pelo `ID`, porque a entrega é pelo menos uma vez.
 
 Versão do SDK: 0.2.1 · contrato da API: 1.0.0

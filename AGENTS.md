@@ -33,7 +33,7 @@ changing anything.
   `go run ./cmd/sdkgen -sync http://127.0.0.1:<port>/docs/openapi.json`.
 - `testdata/webhook-vectors.json` and its copy in every SDK's tests are
   written by `generator/vectors.go`, deterministically. They were checked
-  against hesape/webhook's own Arandu validator, the code kuaa.io signs with.
+  against hesape/webhook's own validator, the code kuaa.io signs with.
 
 ## Names
 
@@ -101,12 +101,13 @@ release that formats differently from CI.
   Java `Iterable`, C# `IAsyncEnumerable`, Elixir `list_stream`, Dart and Swift
   streams, Rust `Iterator`.
 - Webhook verification is KUAA's scheme, exactly what kuaa.io signs
-  (`60-contracts/CT-webhooks.md`, hesape/webhook's Arandu dialect):
-  `X-Arandu-Delivery-Id`, `X-Arandu-Timestamp` and
-  `X-Arandu-Signature: sha256=hex(HMAC-SHA256(secret, timestamp + "." +
+  (`60-contracts/CT-webhooks.md`, hesape/webhook with `Server.HeaderPrefix` set to `X-KUAA`):
+  `X-KUAA-Delivery-Id`, `X-KUAA-Timestamp` and
+  `X-KUAA-Signature: sha256=hex(HMAC-SHA256(secret, timestamp + "." +
   delivery_id + "." + body))`, one line per secret during a rotation, at most
-  six, five minutes of tolerance. Change both together or neither, and
-  regenerate the vectors.
+  six, five minutes of tolerance. Only these names are accepted: the former
+  `X-Arandu-*` names were never published and the verifier does not read them.
+  Change both together or neither, and regenerate the vectors.
 - Engines produce evidence; KUAA decides. An SDK never turns an answer into an
   approval of its own.
 - Code, comments and commits are in English; the READMEs are in Brazilian

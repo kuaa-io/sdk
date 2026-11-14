@@ -86,6 +86,6 @@ let event = kuaa_io_sdk::verify_webhook(&std::env::var("KUAA_WEBHOOK_SECRET")?, 
 println!("{} {}", event.type_, event.data.case_id);
 ```
 
-Cada entrega leva `X-Arandu-Delivery-Id`, `X-Arandu-Timestamp` e `X-Arandu-Signature: sha256=hex(HMAC-SHA256(segredo, timestamp + "." + delivery_id + "." + corpo))`. Durante uma rotação vem uma linha de assinatura por segredo ativo, e basta uma conferir. Um timestamp a mais de 5 minutos do relógio é `WebhookError::InvalidSignature`. `headers` pode ser um `http::HeaderMap`, um `HashMap` ou uma lista de pares (uma por linha). Passe o corpo cru, antes de interpretar; o evento é um envelope CloudEvents 1.0 e deve ser deduplicado pelo `id`, porque a entrega é pelo menos uma vez.
+Cada entrega leva `X-KUAA-Delivery-Id`, `X-KUAA-Timestamp` e `X-KUAA-Signature: sha256=hex(HMAC-SHA256(segredo, timestamp + "." + delivery_id + "." + corpo))`. Durante uma rotação vem uma linha de assinatura por segredo ativo, e basta uma conferir. Um timestamp a mais de 5 minutos do relógio é `WebhookError::InvalidSignature`. `headers` pode ser um `http::HeaderMap`, um `HashMap` ou uma lista de pares (uma por linha). Passe o corpo cru, antes de interpretar; o evento é um envelope CloudEvents 1.0 e deve ser deduplicado pelo `id`, porque a entrega é pelo menos uma vez.
 
 Versão do SDK: 0.2.1 · contrato da API: 1.0.0

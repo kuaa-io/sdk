@@ -11,13 +11,13 @@ namespace KuaaIo.Sdk;
 public static class WebhookSignature
 {
     /// <summary>The header with the delivery id, the same on every retry.</summary>
-    public const string HeaderDeliveryId = "X-Arandu-Delivery-Id";
+    public const string HeaderDeliveryId = "X-KUAA-Delivery-Id";
 
     /// <summary>The header with the Unix time, in seconds, the attempt was signed at.</summary>
-    public const string HeaderTimestamp = "X-Arandu-Timestamp";
+    public const string HeaderTimestamp = "X-KUAA-Timestamp";
 
     /// <summary>The header with the signatures, one line per secret still signing.</summary>
-    public const string HeaderSignature = "X-Arandu-Signature";
+    public const string HeaderSignature = "X-KUAA-Signature";
 
     /// <summary>How far from now a delivery's timestamp may be, either way.</summary>
     public static readonly TimeSpan Tolerance = TimeSpan.FromMinutes(5);
@@ -30,7 +30,7 @@ public static class WebhookSignature
     /// envelope. The signature is
     /// <c>sha256=hex(HMAC-SHA256(secret, timestamp + "." + delivery_id + "." + body))</c>,
     /// keyed with the endpoint's secret exactly as it was shown; during a
-    /// rotation the X-Arandu-Signature header comes once per secret, and any
+    /// rotation the X-KUAA-Signature header comes once per secret, and any
     /// one matching is enough. A timestamp more than five minutes from now is
     /// refused. Pass the body exactly as it arrived, before parsing it, and
     /// deduplicate on the event's id: delivery is at least once.

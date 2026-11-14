@@ -9,17 +9,17 @@ import (
 	"strconv"
 )
 
-// The webhook scheme kuaa.io signs with (hesape/webhook's Arandu dialect, as
-// 60-contracts/CT-webhooks.md describes it): three headers, and the
+// The webhook scheme kuaa.io signs with (hesape/webhook with its header prefix
+// set to X-KUAA, as 60-contracts/CT-webhooks.md describes it): three headers, and the
 // signature sha256=hex(HMAC-SHA256(secret, timestamp + "." + delivery_id +
 // "." + raw_body)), keyed with the endpoint's secret exactly as it was shown.
 // During a rotation the header comes once per secret still signing; a reader
 // may join the lines with commas. Every SDK verifies the same way, and these
 // vectors are what each one's tests check it against.
 const (
-	HeaderDeliveryID = "X-Arandu-Delivery-Id"
-	HeaderTimestamp  = "X-Arandu-Timestamp"
-	HeaderSignature  = "X-Arandu-Signature"
+	HeaderDeliveryID = "X-KUAA-Delivery-Id"
+	HeaderTimestamp  = "X-KUAA-Timestamp"
+	HeaderSignature  = "X-KUAA-Signature"
 	// WebhookToleranceSeconds is how far from the receiver's clock a
 	// timestamp may be, either way, before the delivery is refused.
 	WebhookToleranceSeconds = 300
@@ -64,7 +64,7 @@ type Vectors struct {
 	Vectors          []Vector `json:"vectors"`
 }
 
-// Sign is the value of one X-Arandu-Signature line.
+// Sign is the value of one X-KUAA-Signature line.
 func Sign(secret, timestamp, deliveryID string, body []byte) string {
 	mac := hmac.New(sha256.New, []byte(secret))
 	mac.Write([]byte(timestamp + "." + deliveryID + "."))
@@ -115,7 +115,7 @@ func WebhookVectors() ([]byte, error) {
 		{Name: "a rotation: the lines joined with a comma", Secret: secret, Now: now, Headers: headers(stamp, old+", "+good), Body: live, Valid: true, Event: liveEvent},
 		{Name: "a receiver that still holds the previous secret", Secret: previous, Now: now, Headers: headers(stamp, old, good), Body: live, Valid: true, Event: liveEvent},
 		{Name: "header names in lower case", Secret: secret, Now: now, Body: live, Valid: true, Event: liveEvent,
-			Headers: map[string][]string{"x-arandu-delivery-id": {delivery}, "x-arandu-timestamp": {stamp}, "x-arandu-signature": {good}}},
+			Headers: map[string][]string{"x-kuaa-delivery-id": {delivery}, "x-kuaa-timestamp": {stamp}, "x-kuaa-signature": {good}}},
 		{Name: "a sandbox event with a field this SDK does not know", Secret: secret, Now: now, Body: sandbox, Valid: true, Event: sandboxEvent,
 			Headers: headers(stamp, Sign(secret, stamp, delivery, []byte(sandbox)))},
 		{Name: "signed 300 seconds ago, the edge of the tolerance", Secret: secret, Now: now + 300, Body: live, Valid: true, Event: liveEvent,

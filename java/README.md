@@ -87,6 +87,6 @@ WebhookEvent event = WebhookSignature.verify(System.getenv("KUAA_WEBHOOK_SECRET"
 System.out.println(event.getType() + " " + event.getData().getCaseId());
 ```
 
-Cada entrega leva `X-Arandu-Delivery-Id`, `X-Arandu-Timestamp` e `X-Arandu-Signature: sha256=hex(HMAC-SHA256(segredo, timestamp + "." + delivery_id + "." + corpo))`. Durante uma rotação vem uma linha de assinatura por segredo ativo, e basta uma conferir. Um timestamp a mais de 5 minutos do relógio é recusado com `WebhookVerificationException`. Passe o corpo cru (`byte[]`) e os cabeçalhos como `Map<String, List<String>>`, antes de interpretar; o evento é um envelope CloudEvents 1.0 e deve ser deduplicado pelo `getId()`, porque a entrega é pelo menos uma vez.
+Cada entrega leva `X-KUAA-Delivery-Id`, `X-KUAA-Timestamp` e `X-KUAA-Signature: sha256=hex(HMAC-SHA256(segredo, timestamp + "." + delivery_id + "." + corpo))`. Durante uma rotação vem uma linha de assinatura por segredo ativo, e basta uma conferir. Um timestamp a mais de 5 minutos do relógio é recusado com `WebhookVerificationException`. Passe o corpo cru (`byte[]`) e os cabeçalhos como `Map<String, List<String>>`, antes de interpretar; o evento é um envelope CloudEvents 1.0 e deve ser deduplicado pelo `getId()`, porque a entrega é pelo menos uma vez.
 
 Versão do SDK: 0.2.1 · contrato da API: 1.0.0

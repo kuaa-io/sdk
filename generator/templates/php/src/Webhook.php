@@ -9,9 +9,9 @@ use Kuaa\Models\WebhookEvent;
 /** Verifying the webhooks KUAA sends. */
 final class Webhook
 {
-    public const HEADER_DELIVERY_ID = 'X-Arandu-Delivery-Id';
-    public const HEADER_TIMESTAMP = 'X-Arandu-Timestamp';
-    public const HEADER_SIGNATURE = 'X-Arandu-Signature';
+    public const HEADER_DELIVERY_ID = 'X-KUAA-Delivery-Id';
+    public const HEADER_TIMESTAMP = 'X-KUAA-Timestamp';
+    public const HEADER_SIGNATURE = 'X-KUAA-Signature';
 
     /** How far from now, in seconds, a delivery's timestamp may be, either way. */
     public const TOLERANCE_SECONDS = 300;
@@ -24,7 +24,7 @@ final class Webhook
      * envelope. The signature is
      * sha256=hex(HMAC-SHA256(secret, timestamp + "." + delivery_id + "." + body)),
      * keyed with the endpoint's secret exactly as it was shown; during a
-     * rotation the X-Arandu-Signature header comes once per secret, and any
+     * rotation the X-KUAA-Signature header comes once per secret, and any
      * one matching is enough. A timestamp more than five minutes from now is
      * refused. Pass the body exactly as it arrived
      * (file_get_contents('php://input')), before decoding it, and deduplicate
@@ -75,7 +75,7 @@ final class Webhook
     }
 
     /**
-     * Every value of a header, in any case; $_SERVER's HTTP_X_ARANDU_… names it too.
+     * Every value of a header, in any case; $_SERVER's HTTP_X_KUAA_… names it too.
      *
      * @param array<string, string|list<string>> $headers
      * @return list<string>

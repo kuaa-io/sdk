@@ -14,9 +14,9 @@ import (
 
 // The headers KUAA signs every webhook delivery with.
 const (
-	WebhookHeaderDeliveryID = "X-Arandu-Delivery-Id"
-	WebhookHeaderTimestamp  = "X-Arandu-Timestamp"
-	WebhookHeaderSignature  = "X-Arandu-Signature"
+	WebhookHeaderDeliveryID = "X-KUAA-Delivery-Id"
+	WebhookHeaderTimestamp  = "X-KUAA-Timestamp"
+	WebhookHeaderSignature  = "X-KUAA-Signature"
 )
 
 // WebhookTolerance is how far from now a delivery's timestamp may be, either
@@ -35,7 +35,7 @@ var ErrWebhookSignature = errors.New("kuaa: webhook signature does not verify")
 // CloudEvents 1.0 envelope. The signature is
 // sha256=hex(HMAC-SHA256(secret, timestamp + "." + delivery_id + "." + body)),
 // keyed with the endpoint's secret exactly as it was shown; during a rotation
-// the X-Arandu-Signature header comes once per secret, and any one matching
+// the X-KUAA-Signature header comes once per secret, and any one matching
 // is enough. A timestamp more than five minutes from now is refused. Read the
 // body raw and verify before parsing it; deduplicate on the event's ID, since
 // delivery is at least once.

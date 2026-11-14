@@ -6,13 +6,13 @@
       "secret": "whsec_kuaa_test_vector_secret_0123456789abcdef",
       "now": 1800000000,
       "headers": {
-        "X-Arandu-Delivery-Id": [
+        "X-KUAA-Delivery-Id": [
           "0199f2a4-7c1e-7b10-9a51-delivery0001"
         ],
-        "X-Arandu-Signature": [
+        "X-KUAA-Signature": [
           "sha256=ecc74a7594bd6b96d3a87e11f62a26795696a366cffd43608e47e7e0c9cd331e"
         ],
-        "X-Arandu-Timestamp": [
+        "X-KUAA-Timestamp": [
           "1800000000"
         ]
       },
@@ -34,14 +34,14 @@
       "secret": "whsec_kuaa_test_vector_secret_0123456789abcdef",
       "now": 1800000000,
       "headers": {
-        "X-Arandu-Delivery-Id": [
+        "X-KUAA-Delivery-Id": [
           "0199f2a4-7c1e-7b10-9a51-delivery0001"
         ],
-        "X-Arandu-Signature": [
+        "X-KUAA-Signature": [
           "sha256=af701ad385ebaf55f8ea25e856633af2f71d87bbd5adb4d5d2e3697935e8c57e",
           "sha256=ecc74a7594bd6b96d3a87e11f62a26795696a366cffd43608e47e7e0c9cd331e"
         ],
-        "X-Arandu-Timestamp": [
+        "X-KUAA-Timestamp": [
           "1800000000"
         ]
       },
@@ -63,13 +63,13 @@
       "secret": "whsec_kuaa_test_vector_secret_0123456789abcdef",
       "now": 1800000000,
       "headers": {
-        "X-Arandu-Delivery-Id": [
+        "X-KUAA-Delivery-Id": [
           "0199f2a4-7c1e-7b10-9a51-delivery0001"
         ],
-        "X-Arandu-Signature": [
+        "X-KUAA-Signature": [
           "sha256=af701ad385ebaf55f8ea25e856633af2f71d87bbd5adb4d5d2e3697935e8c57e, sha256=ecc74a7594bd6b96d3a87e11f62a26795696a366cffd43608e47e7e0c9cd331e"
         ],
-        "X-Arandu-Timestamp": [
+        "X-KUAA-Timestamp": [
           "1800000000"
         ]
       },
@@ -91,14 +91,14 @@
       "secret": "whsec_kuaa_test_vector_previous_0123456789abcd",
       "now": 1800000000,
       "headers": {
-        "X-Arandu-Delivery-Id": [
+        "X-KUAA-Delivery-Id": [
           "0199f2a4-7c1e-7b10-9a51-delivery0001"
         ],
-        "X-Arandu-Signature": [
+        "X-KUAA-Signature": [
           "sha256=af701ad385ebaf55f8ea25e856633af2f71d87bbd5adb4d5d2e3697935e8c57e",
           "sha256=ecc74a7594bd6b96d3a87e11f62a26795696a366cffd43608e47e7e0c9cd331e"
         ],
-        "X-Arandu-Timestamp": [
+        "X-KUAA-Timestamp": [
           "1800000000"
         ]
       },
@@ -120,13 +120,13 @@
       "secret": "whsec_kuaa_test_vector_secret_0123456789abcdef",
       "now": 1800000000,
       "headers": {
-        "x-arandu-delivery-id": [
+        "x-kuaa-delivery-id": [
           "0199f2a4-7c1e-7b10-9a51-delivery0001"
         ],
-        "x-arandu-signature": [
+        "x-kuaa-signature": [
           "sha256=ecc74a7594bd6b96d3a87e11f62a26795696a366cffd43608e47e7e0c9cd331e"
         ],
-        "x-arandu-timestamp": [
+        "x-kuaa-timestamp": [
           "1800000000"
         ]
       },
@@ -148,13 +148,13 @@
       "secret": "whsec_kuaa_test_vector_secret_0123456789abcdef",
       "now": 1800000000,
       "headers": {
-        "X-Arandu-Delivery-Id": [
+        "X-KUAA-Delivery-Id": [
           "0199f2a4-7c1e-7b10-9a51-delivery0001"
         ],
-        "X-Arandu-Signature": [
+        "X-KUAA-Signature": [
           "sha256=f55a2383747e7e5dbcdf81300feec9ce4bab2be08f731ae66a2373370a2e176c"
         ],
-        "X-Arandu-Timestamp": [
+        "X-KUAA-Timestamp": [
           "1800000000"
         ]
       },
@@ -176,13 +176,13 @@
       "secret": "whsec_kuaa_test_vector_secret_0123456789abcdef",
       "now": 1800000300,
       "headers": {
-        "X-Arandu-Delivery-Id": [
+        "X-KUAA-Delivery-Id": [
           "0199f2a4-7c1e-7b10-9a51-delivery0001"
         ],
-        "X-Arandu-Signature": [
+        "X-KUAA-Signature": [
           "sha256=ecc74a7594bd6b96d3a87e11f62a26795696a366cffd43608e47e7e0c9cd331e"
         ],
-        "X-Arandu-Timestamp": [
+        "X-KUAA-Timestamp": [
           "1800000000"
         ]
       },
@@ -204,13 +204,13 @@
       "secret": "whsec_kuaa_test_vector_secret_0123456789abcdef",
       "now": 1800000301,
       "headers": {
-        "X-Arandu-Delivery-Id": [
+        "X-KUAA-Delivery-Id": [
           "0199f2a4-7c1e-7b10-9a51-delivery0001"
         ],
-        "X-Arandu-Signature": [
+        "X-KUAA-Signature": [
           "sha256=ecc74a7594bd6b96d3a87e11f62a26795696a366cffd43608e47e7e0c9cd331e"
         ],
-        "X-Arandu-Timestamp": [
+        "X-KUAA-Timestamp": [
           "1800000000"
         ]
       },
@@ -222,13 +222,13 @@
       "secret": "whsec_kuaa_test_vector_secret_0123456789abcdef",
       "now": 1799999699,
       "headers": {
-        "X-Arandu-Delivery-Id": [
+        "X-KUAA-Delivery-Id": [
           "0199f2a4-7c1e-7b10-9a51-delivery0001"
         ],
-        "X-Arandu-Signature": [
+        "X-KUAA-Signature": [
           "sha256=ecc74a7594bd6b96d3a87e11f62a26795696a366cffd43608e47e7e0c9cd331e"
         ],
-        "X-Arandu-Timestamp": [
+        "X-KUAA-Timestamp": [
           "1800000000"
         ]
       },
@@ -240,13 +240,13 @@
       "secret": "whsec_kuaa_test_vector_secret_0123456789abcdef",
       "now": 1800000000,
       "headers": {
-        "X-Arandu-Delivery-Id": [
+        "X-KUAA-Delivery-Id": [
           "0199f2a4-7c1e-7b10-9a51-delivery0001"
         ],
-        "X-Arandu-Signature": [
+        "X-KUAA-Signature": [
           "sha256=ecc74a7594bd6b96d3a87e11f62a26795696a366cffd43608e47e7e0c9cd331e"
         ],
-        "X-Arandu-Timestamp": [
+        "X-KUAA-Timestamp": [
           "1800000000"
         ]
       },
@@ -258,13 +258,13 @@
       "secret": "whsec_kuaa_test_vector_secret_0123456789abcdef",
       "now": 1800000000,
       "headers": {
-        "X-Arandu-Delivery-Id": [
+        "X-KUAA-Delivery-Id": [
           "0199f2a4-7c1e-7b10-9a51-delivery0001x"
         ],
-        "X-Arandu-Signature": [
+        "X-KUAA-Signature": [
           "sha256=ecc74a7594bd6b96d3a87e11f62a26795696a366cffd43608e47e7e0c9cd331e"
         ],
-        "X-Arandu-Timestamp": [
+        "X-KUAA-Timestamp": [
           "1800000000"
         ]
       },
@@ -276,13 +276,13 @@
       "secret": "whsec_kuaa_test_vector_secret_0123456789abcdef",
       "now": 1800000000,
       "headers": {
-        "X-Arandu-Delivery-Id": [
+        "X-KUAA-Delivery-Id": [
           "0199f2a4-7c1e-7b10-9a51-delivery0001"
         ],
-        "X-Arandu-Signature": [
+        "X-KUAA-Signature": [
           "sha256=ecc74a7594bd6b96d3a87e11f62a26795696a366cffd43608e47e7e0c9cd331e"
         ],
-        "X-Arandu-Timestamp": [
+        "X-KUAA-Timestamp": [
           "1799999999"
         ]
       },
@@ -294,13 +294,13 @@
       "secret": "whsec_kuaa_test_vector_secret_0123456789abcdef",
       "now": 1800000000,
       "headers": {
-        "X-Arandu-Delivery-Id": [
+        "X-KUAA-Delivery-Id": [
           "0199f2a4-7c1e-7b10-9a51-delivery0001"
         ],
-        "X-Arandu-Signature": [
+        "X-KUAA-Signature": [
           "sha256=2f9db34e8547c448d3911bdbab1f3c9a0c88b236653fbf0acbb49684eb9ac602"
         ],
-        "X-Arandu-Timestamp": [
+        "X-KUAA-Timestamp": [
           "1800000000"
         ]
       },
@@ -312,13 +312,13 @@
       "secret": "whsec_kuaa_test_vector_secret_0123456789abcdef",
       "now": 1800000000,
       "headers": {
-        "X-Arandu-Delivery-Id": [
+        "X-KUAA-Delivery-Id": [
           "0199f2a4-7c1e-7b10-9a51-delivery0001"
         ],
-        "X-Arandu-Signature": [
+        "X-KUAA-Signature": [
           "sha256=ECC74A7594BD6B96D3A87E11F62A26795696A366CFFD43608E47E7E0C9CD331E"
         ],
-        "X-Arandu-Timestamp": [
+        "X-KUAA-Timestamp": [
           "1800000000"
         ]
       },
@@ -340,13 +340,13 @@
       "secret": "whsec_kuaa_test_vector_secret_0123456789abcdef",
       "now": 1800000000,
       "headers": {
-        "X-Arandu-Delivery-Id": [
+        "X-KUAA-Delivery-Id": [
           "0199f2a4-7c1e-7b10-9a51-delivery0001"
         ],
-        "X-Arandu-Signature": [
+        "X-KUAA-Signature": [
           "ecc74a7594bd6b96d3a87e11f62a26795696a366cffd43608e47e7e0c9cd331e"
         ],
-        "X-Arandu-Timestamp": [
+        "X-KUAA-Timestamp": [
           "1800000000"
         ]
       },
@@ -358,14 +358,14 @@
       "secret": "whsec_kuaa_test_vector_secret_0123456789abcdef",
       "now": 1800000000,
       "headers": {
-        "X-Arandu-Delivery-Id": [
+        "X-KUAA-Delivery-Id": [
           "0199f2a4-7c1e-7b10-9a51-delivery0001"
         ],
-        "X-Arandu-Signature": [
+        "X-KUAA-Signature": [
           "sha256=zz",
           "sha256=ecc74a7594bd6b96d3a87e11f62a26795696a366cffd43608e47e7e0c9cd331e"
         ],
-        "X-Arandu-Timestamp": [
+        "X-KUAA-Timestamp": [
           "1800000000"
         ]
       },
@@ -377,10 +377,10 @@
       "secret": "whsec_kuaa_test_vector_secret_0123456789abcdef",
       "now": 1800000000,
       "headers": {
-        "X-Arandu-Delivery-Id": [
+        "X-KUAA-Delivery-Id": [
           "0199f2a4-7c1e-7b10-9a51-delivery0001"
         ],
-        "X-Arandu-Signature": [
+        "X-KUAA-Signature": [
           "sha256=af701ad385ebaf55f8ea25e856633af2f71d87bbd5adb4d5d2e3697935e8c57e",
           "sha256=af701ad385ebaf55f8ea25e856633af2f71d87bbd5adb4d5d2e3697935e8c57e",
           "sha256=af701ad385ebaf55f8ea25e856633af2f71d87bbd5adb4d5d2e3697935e8c57e",
@@ -389,7 +389,7 @@
           "sha256=af701ad385ebaf55f8ea25e856633af2f71d87bbd5adb4d5d2e3697935e8c57e",
           "sha256=ecc74a7594bd6b96d3a87e11f62a26795696a366cffd43608e47e7e0c9cd331e"
         ],
-        "X-Arandu-Timestamp": [
+        "X-KUAA-Timestamp": [
           "1800000000"
         ]
       },
@@ -401,10 +401,10 @@
       "secret": "whsec_kuaa_test_vector_secret_0123456789abcdef",
       "now": 1800000000,
       "headers": {
-        "X-Arandu-Delivery-Id": [
+        "X-KUAA-Delivery-Id": [
           "0199f2a4-7c1e-7b10-9a51-delivery0001"
         ],
-        "X-Arandu-Timestamp": [
+        "X-KUAA-Timestamp": [
           "1800000000"
         ]
       },
@@ -416,10 +416,10 @@
       "secret": "whsec_kuaa_test_vector_secret_0123456789abcdef",
       "now": 1800000000,
       "headers": {
-        "X-Arandu-Signature": [
+        "X-KUAA-Signature": [
           "sha256=06da66c59f1743eae42ac8411e004fc526900ada36c564aba1698d341e81ded3"
         ],
-        "X-Arandu-Timestamp": [
+        "X-KUAA-Timestamp": [
           "1800000000"
         ]
       },
@@ -431,13 +431,13 @@
       "secret": "whsec_kuaa_test_vector_secret_0123456789abcdef",
       "now": 1800000000,
       "headers": {
-        "X-Arandu-Delivery-Id": [
+        "X-KUAA-Delivery-Id": [
           "0199f2a4-7c1e-7b10-9a51-delivery0001"
         ],
-        "X-Arandu-Signature": [
+        "X-KUAA-Signature": [
           "sha256=a4febce9aa20935d4cd10b62761fe5256f56352f51f4d34640d372900f3d994d"
         ],
-        "X-Arandu-Timestamp": [
+        "X-KUAA-Timestamp": [
           "1800000000.0"
         ]
       },

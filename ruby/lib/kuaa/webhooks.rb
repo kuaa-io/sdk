@@ -5,9 +5,9 @@ require "openssl"
 
 # Verifying the webhooks KUAA sends.
 module Kuaa
-  WEBHOOK_HEADER_DELIVERY_ID = "X-Arandu-Delivery-Id"
-  WEBHOOK_HEADER_TIMESTAMP = "X-Arandu-Timestamp"
-  WEBHOOK_HEADER_SIGNATURE = "X-Arandu-Signature"
+  WEBHOOK_HEADER_DELIVERY_ID = "X-KUAA-Delivery-Id"
+  WEBHOOK_HEADER_TIMESTAMP = "X-KUAA-Timestamp"
+  WEBHOOK_HEADER_SIGNATURE = "X-KUAA-Signature"
 
   # How far from now a delivery's timestamp may be, either way, in seconds.
   WEBHOOK_TOLERANCE_SECONDS = 300
@@ -30,7 +30,7 @@ module Kuaa
   # The signature is
   # +sha256=hex(HMAC-SHA256(secret, timestamp + "." + delivery_id + "." + body))+,
   # keyed with the endpoint's secret exactly as it was shown; during a
-  # rotation the X-Arandu-Signature header comes once per secret, and any one
+  # rotation the X-KUAA-Signature header comes once per secret, and any one
   # matching is enough. A timestamp more than five minutes from now is
   # refused. Pass the body exactly as it arrived, before parsing it;
   # +headers+ is a hash of the request's headers, in any case, each a String
@@ -67,7 +67,7 @@ module Kuaa
   end
 
   # Every value of a header, looked up in any case; a Rack env's
-  # HTTP_X_ARANDU_SIGNATURE names X-Arandu-Signature.
+  # HTTP_X_KUAA_SIGNATURE names X-KUAA-Signature.
   def self.webhook_values(headers, name)
     wanted = name.downcase
     headers.each_with_object([]) do |(key, value), out|

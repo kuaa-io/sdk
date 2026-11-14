@@ -1,9 +1,9 @@
 import type { WebhookEvent } from "./models.ts";
 
 /** The headers KUAA signs every webhook delivery with. */
-export const WEBHOOK_HEADER_DELIVERY_ID = "X-Arandu-Delivery-Id";
-export const WEBHOOK_HEADER_TIMESTAMP = "X-Arandu-Timestamp";
-export const WEBHOOK_HEADER_SIGNATURE = "X-Arandu-Signature";
+export const WEBHOOK_HEADER_DELIVERY_ID = "X-KUAA-Delivery-Id";
+export const WEBHOOK_HEADER_TIMESTAMP = "X-KUAA-Timestamp";
+export const WEBHOOK_HEADER_SIGNATURE = "X-KUAA-Signature";
 
 /** How far from now, in seconds, a delivery's timestamp may be, either way. */
 export const WEBHOOK_TOLERANCE_SECONDS = 300;
@@ -53,7 +53,7 @@ function hex(text: string): Uint8Array<ArrayBuffer> | undefined {
  * envelope. The signature is
  * sha256=hex(HMAC-SHA256(secret, timestamp + "." + delivery_id + "." + body)),
  * keyed with the endpoint's secret exactly as it was shown; during a rotation
- * the X-Arandu-Signature header comes once per secret, and any one matching is
+ * the X-KUAA-Signature header comes once per secret, and any one matching is
  * enough. A timestamp more than five minutes from now is refused. Pass the
  * body exactly as it arrived, before parsing it, and deduplicate on the
  * event's id: delivery is at least once.

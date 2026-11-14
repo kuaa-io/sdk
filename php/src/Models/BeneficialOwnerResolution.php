@@ -42,15 +42,15 @@ final class BeneficialOwnerResolution
     public static function fromArray(array $data): self
     {
         return new self(
-            candidates: array_map(static fn (array $item) => BeneficialOwner::fromArray($item), $data['candidates']),
+            candidates: array_values(array_map(static fn (array $item) => BeneficialOwner::fromArray($item), $data['candidates'])),
             configVersion: $data['config_version'],
             cycles: $data['cycles'],
-            exempt: array_map(static fn (array $item) => OwnershipExemption::fromArray($item), $data['exempt']),
-            owners: array_map(static fn (array $item) => BeneficialOwner::fromArray($item), $data['owners']),
+            exempt: array_values(array_map(static fn (array $item) => OwnershipExemption::fromArray($item), $data['exempt'])),
+            owners: array_values(array_map(static fn (array $item) => BeneficialOwner::fromArray($item), $data['owners'])),
             subjectExempt: $data['subject_exempt'] ?? null,
             subjectId: $data['subject_id'],
             thresholdPercent: $data['threshold_percent'],
-            unresolved: array_map(static fn (array $item) => UnresolvedOwnership::fromArray($item), $data['unresolved']),
+            unresolved: array_values(array_map(static fn (array $item) => UnresolvedOwnership::fromArray($item), $data['unresolved'])),
         );
     }
 }

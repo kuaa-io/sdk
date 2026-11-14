@@ -30,7 +30,7 @@ final class DossierWorkflow
             digest: $data['digest'],
             id: $data['id'],
             status: $data['status'],
-            steps: array_map(static fn (array $item) => WorkflowStep::fromArray($item), $data['steps']),
+            steps: array_values(array_map(static fn (array $item) => WorkflowStep::fromArray($item), $data['steps'])),
             version: $data['version'],
         );
     }

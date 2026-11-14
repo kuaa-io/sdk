@@ -44,7 +44,7 @@ final class Workflow
             key: $data['key'],
             latestVersion: WorkflowVersion::fromArray($data['latest_version']),
             name: $data['name'],
-            versions: array_map(static fn (array $item) => WorkflowVersion::fromArray($item), $data['versions']),
+            versions: array_values(array_map(static fn (array $item) => WorkflowVersion::fromArray($item), $data['versions'])),
         );
     }
 }

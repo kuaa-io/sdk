@@ -25,8 +25,8 @@ final class LookupScreening
     public static function fromArray(array $data): self
     {
         return new self(
-            matches: array_map(static fn (array $item) => ScreeningMatch::fromArray($item), $data['matches']),
-            sources: array_map(static fn (array $item) => ScreeningSource::fromArray($item), $data['sources']),
+            matches: array_values(array_map(static fn (array $item) => ScreeningMatch::fromArray($item), $data['matches'])),
+            sources: array_values(array_map(static fn (array $item) => ScreeningSource::fromArray($item), $data['sources'])),
             unavailable: $data['unavailable'],
         );
     }

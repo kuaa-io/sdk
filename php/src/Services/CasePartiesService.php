@@ -20,7 +20,7 @@ final class CasePartiesService
     /**
      * Add a party to a case.
      *
-     * @param array{birth_date?: string, cnae?: string, cnpj?: string, cpf?: string, email?: string, full_name?: string, kind: 'PERSON'|'BUSINESS', natureza_juridica?: string, nome_fantasia?: string, phone?: string, postal_code?: string, primary?: bool, razao_social?: string, relationships?: list<AddPartyRequestRelationship>, situacao?: string, social_name?: string} $params
+     * @param array{birth_date?: string, cnae?: string, cnpj?: string, cpf?: string, email?: string, full_name?: string, kind: 'PERSON'|'BUSINESS', natureza_juridica?: string, nome_fantasia?: string, phone?: string, postal_code?: string, primary?: bool, razao_social?: string, relationships?: list<array{direct?: bool, from_party_id?: string, role: 'legal_representative'|'administrator'|'shareholder'|'beneficial_owner'|'attorney', share_percent?: float, to_party_id?: string, valid_from?: string, valid_to?: string}>, situacao?: string, social_name?: string} $params
      */
     public function create(string $id, array $params, ?string $idempotencyKey = null, ?string $apiKey = null): Models\AddedParty
     {

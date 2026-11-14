@@ -94,7 +94,14 @@ func phpConvert(t *TypeRef, expr string) string {
 	switch t.Kind {
 	case "model":
 		return phpClass(t.Model) + "::fromArray(" + expr + ")"
-	case "array", "map":
+	case "array":
+		// array_map keeps the keys of what it maps; a list<T> needs them
+		// renumbered from zero.
+		if inner := phpConvert(t.Items, "$item"); inner != "" {
+			return "array_values(array_map(static fn (array $item) => " + inner + ", " + expr + "))"
+		}
+	case "map":
+		// A map's keys are its meaning: array_map keeps them.
 		if inner := phpConvert(t.Items, "$item"); inner != "" {
 			return "array_map(static fn (array $item) => " + inner + ", " + expr + ")"
 		}
@@ -102,21 +109,52 @@ func phpConvert(t *TypeRef, expr string) string {
 	return ""
 }
 
-// phpShape is a request body as a PHPStan array shape.
-func phpShape(m *Model) string {
+// phpShape is a request body as a PHPStan array shape. A body is an array in
+// PHP, not an object, so a model nested in it is written out as a shape too:
+// the request models are not classes, and naming one would point PHPStan at a
+// class that does not exist.
+func phpShape(ir *IR, m *Model) string {
+	return phpShapeOf(ir, m, map[string]bool{})
+}
+
+func phpShapeOf(ir *IR, m *Model, open map[string]bool) string {
+	open[m.Name] = true
+	defer delete(open, m.Name)
 	fields := make([]string, len(m.Fields))
 	for i, f := range m.Fields {
 		optional := ""
 		if !f.Required {
 			optional = "?"
 		}
-		typ := phpDoc(f.Type)
+		typ := phpInputDoc(ir, f.Type, open)
 		if f.Nullable {
 			typ += "|null"
 		}
 		fields[i] = f.Wire + optional + ": " + typ
 	}
 	return "array{" + strings.Join(fields, ", ") + "}"
+}
+
+// phpInputDoc is phpDoc for a type inside a request body: a nested model
+// becomes its shape. A model that contains itself falls back to a plain array,
+// since a shape cannot be written without end.
+func phpInputDoc(ir *IR, t *TypeRef, open map[string]bool) string {
+	switch t.Kind {
+	case "model":
+		if open[t.Model] {
+			return "array<string, mixed>"
+		}
+		for _, model := range ir.Models {
+			if model.Name == t.Model {
+				return phpShapeOf(ir, model, open)
+			}
+		}
+	case "array":
+		return "list<" + phpInputDoc(ir, t.Items, open) + ">"
+	case "map":
+		return "array<string, " + phpInputDoc(ir, t.Items, open) + ">"
+	}
+	return phpDoc(t)
 }
 
 // phpProp is the docblock over a promoted property: its description and,

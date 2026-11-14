@@ -26,7 +26,7 @@ final class HealthReport
     public static function fromArray(array $data): self
     {
         return new self(
-            checks: array_map(static fn (array $item) => HealthReportCheck::fromArray($item), $data['checks']),
+            checks: array_values(array_map(static fn (array $item) => HealthReportCheck::fromArray($item), $data['checks'])),
             livemode: $data['livemode'],
         );
     }

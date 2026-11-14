@@ -54,7 +54,7 @@ final class PartyProfile
     public static function fromArray(array $data): self
     {
         return new self(
-            cases: isset($data['cases']) ? array_map(static fn (array $item) => PartyProfileCase::fromArray($item), $data['cases']) : null,
+            cases: isset($data['cases']) ? array_values(array_map(static fn (array $item) => PartyProfileCase::fromArray($item), $data['cases'])) : null,
             cnpj: $data['cnpj'] ?? null,
             cpf: $data['cpf'] ?? null,
             id: $data['id'],
@@ -64,8 +64,8 @@ final class PartyProfile
             monitoring: Monitoring::fromArray($data['monitoring']),
             name: $data['name'] ?? null,
             partyIds: $data['party_ids'],
-            screenings: isset($data['screenings']) ? array_map(static fn (array $item) => Screening::fromArray($item), $data['screenings']) : null,
-            tags: isset($data['tags']) ? array_map(static fn (array $item) => PartyProfileTag::fromArray($item), $data['tags']) : null,
+            screenings: isset($data['screenings']) ? array_values(array_map(static fn (array $item) => Screening::fromArray($item), $data['screenings'])) : null,
+            tags: isset($data['tags']) ? array_values(array_map(static fn (array $item) => PartyProfileTag::fromArray($item), $data['tags'])) : null,
         );
     }
 }

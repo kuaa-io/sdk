@@ -24,7 +24,7 @@ final class OwnershipDeclaration
     public static function fromArray(array $data): self
     {
         return new self(
-            relationships: array_map(static fn (array $item) => Relationship::fromArray($item), $data['relationships']),
+            relationships: array_values(array_map(static fn (array $item) => Relationship::fromArray($item), $data['relationships'])),
         );
     }
 }

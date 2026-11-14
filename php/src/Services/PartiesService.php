@@ -31,7 +31,7 @@ final class PartiesService
     /**
      * List the party profiles. One page; listIter() walks every page.
      *
-     * @param array{limit?: int, cursor?: string, kind?: 'PERSON'|'BUSINESS', document?: string} $params
+     * @param array{limit?: int, cursor?: string|null, kind?: 'PERSON'|'BUSINESS', document?: string} $params
      * @return Page<Models\PartySummary>
      */
     public function list(array $params = [], ?string $apiKey = null): Page
@@ -43,7 +43,7 @@ final class PartiesService
     /**
      * Walks every page of api.parties.index, item by item, from $params['cursor'].
      *
-     * @param array{limit?: int, cursor?: string, kind?: 'PERSON'|'BUSINESS', document?: string} $params
+     * @param array{limit?: int, cursor?: string|null, kind?: 'PERSON'|'BUSINESS', document?: string} $params
      * @return \Generator<int, Models\PartySummary>
      */
     public function listIter(array $params = [], ?string $apiKey = null): \Generator

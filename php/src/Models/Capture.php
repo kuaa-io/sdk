@@ -24,7 +24,7 @@ final class Capture
     public static function fromArray(array $data): self
     {
         return new self(
-            documents: array_map(static fn (array $item) => CaptureDocument::fromArray($item), $data['documents']),
+            documents: array_values(array_map(static fn (array $item) => CaptureDocument::fromArray($item), $data['documents'])),
         );
     }
 }

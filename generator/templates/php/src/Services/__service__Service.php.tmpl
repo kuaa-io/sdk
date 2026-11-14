@@ -22,7 +22,7 @@ final class {{pascal .Service.Name}}Service
     /**
      * {{.Summary}}. One page; {{camel .Name}}Iter() walks every page.
      *
-     * @param array{limit?: int, cursor?: string{{range .Query}}, {{.Name}}?: {{phpQuery .Type}}{{end}}} $params
+     * @param array{limit?: int, cursor?: string|null{{range .Query}}, {{.Name}}?: {{phpQuery .Type}}{{end}}} $params
      * @return Page<Models\{{phpClass .Item}}>
      */
     public function {{camel .Name}}({{range .PathParams}}string ${{phpName .}}, {{end}}array $params = [], ?string $apiKey = null): Page
@@ -34,7 +34,7 @@ final class {{pascal .Service.Name}}Service
     /**
      * Walks every page of {{.OperationID}}, item by item, from $params['cursor'].
      *
-     * @param array{limit?: int, cursor?: string{{range .Query}}, {{.Name}}?: {{phpQuery .Type}}{{end}}} $params
+     * @param array{limit?: int, cursor?: string|null{{range .Query}}, {{.Name}}?: {{phpQuery .Type}}{{end}}} $params
      * @return \Generator<int, Models\{{phpClass .Item}}>
      */
     public function {{camel .Name}}Iter({{range .PathParams}}string ${{phpName .}}, {{end}}array $params = [], ?string $apiKey = null): \Generator
@@ -47,7 +47,7 @@ final class {{pascal .Service.Name}}Service
      * {{.Summary}}.
 {{- if .Body}}
      *
-     * @param {{phpShape .Body}} $params
+     * @param {{phpShape $.IR .Body}} $params
 {{- end}}
 {{- if .Query}}
      *

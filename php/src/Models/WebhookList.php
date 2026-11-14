@@ -24,7 +24,7 @@ final class WebhookList
     public static function fromArray(array $data): self
     {
         return new self(
-            endpoints: array_map(static fn (array $item) => Webhook::fromArray($item), $data['endpoints']),
+            endpoints: array_values(array_map(static fn (array $item) => Webhook::fromArray($item), $data['endpoints'])),
         );
     }
 }

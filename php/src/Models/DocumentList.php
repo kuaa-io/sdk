@@ -28,7 +28,7 @@ final class DocumentList
     {
         return new self(
             caseId: $data['case_id'],
-            documents: array_map(static fn (array $item) => Document::fromArray($item), $data['documents']),
+            documents: array_values(array_map(static fn (array $item) => Document::fromArray($item), $data['documents'])),
             livemode: $data['livemode'],
         );
     }

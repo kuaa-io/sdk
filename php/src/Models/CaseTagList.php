@@ -26,7 +26,7 @@ final class CaseTagList
     {
         return new self(
             caseId: $data['case_id'],
-            tags: array_map(static fn (array $item) => Tag::fromArray($item), $data['tags']),
+            tags: array_values(array_map(static fn (array $item) => Tag::fromArray($item), $data['tags'])),
         );
     }
 }

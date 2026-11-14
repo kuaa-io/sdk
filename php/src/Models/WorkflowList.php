@@ -27,7 +27,7 @@ final class WorkflowList
     {
         return new self(
             livemode: $data['livemode'],
-            workflows: array_map(static fn (array $item) => Workflow::fromArray($item), $data['workflows']),
+            workflows: array_values(array_map(static fn (array $item) => Workflow::fromArray($item), $data['workflows'])),
         );
     }
 }

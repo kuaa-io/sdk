@@ -73,7 +73,7 @@ final class Lookup
             reasons: $data['reasons'],
             ruleVersion: $data['rule_version'],
             screening: LookupScreening::fromArray($data['screening']),
-            sources: array_map(static fn (array $item) => LookupSource::fromArray($item), $data['sources']),
+            sources: array_values(array_map(static fn (array $item) => LookupSource::fromArray($item), $data['sources'])),
             status: $data['status'],
             summary: isset($data['summary']) ? LookupSummary::fromArray($data['summary']) : null,
         );

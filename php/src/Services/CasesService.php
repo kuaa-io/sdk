@@ -20,7 +20,7 @@ final class CasesService
     /**
      * Open a case.
      *
-     * @param array{external_reference: string, kind: 'KYC'|'KYB'|'AGE', parties?: list<CaseRequestParty>, policy_version_id?: string, workflow_definition_id?: string} $params
+     * @param array{external_reference: string, kind: 'KYC'|'KYB'|'AGE', parties?: list<array{birth_date?: string, cnae?: string, cnpj?: string, cpf?: string, email?: string, full_name?: string, kind: 'PERSON'|'BUSINESS', natureza_juridica?: string, nome_fantasia?: string, phone?: string, postal_code?: string, primary?: bool, razao_social?: string, situacao?: string, social_name?: string}>, policy_version_id?: string, workflow_definition_id?: string} $params
      */
     public function create(array $params, ?string $idempotencyKey = null, ?string $apiKey = null): Models\CaseModel
     {
@@ -66,7 +66,7 @@ final class CasesService
     /**
      * List cases. One page; listIter() walks every page.
      *
-     * @param array{limit?: int, cursor?: string, status?: 'open'|'processing'|'awaiting_input'|'in_review'|'approved'|'rejected'|'cancelled'|'expired', status_market?: 'PROCESSING'|'PENDING_OCR'|'PENDING'|'APPROVED'|'REPROVED'|'BLOCKED'|'CANCELLED'|'EXPIRED', kind?: 'KYC'|'KYB'|'AGE', created_after?: string, created_before?: string, external_reference?: string, tag?: string} $params
+     * @param array{limit?: int, cursor?: string|null, status?: 'open'|'processing'|'awaiting_input'|'in_review'|'approved'|'rejected'|'cancelled'|'expired', status_market?: 'PROCESSING'|'PENDING_OCR'|'PENDING'|'APPROVED'|'REPROVED'|'BLOCKED'|'CANCELLED'|'EXPIRED', kind?: 'KYC'|'KYB'|'AGE', created_after?: string, created_before?: string, external_reference?: string, tag?: string} $params
      * @return Page<Models\CaseSummary>
      */
     public function list(array $params = [], ?string $apiKey = null): Page
@@ -78,7 +78,7 @@ final class CasesService
     /**
      * Walks every page of api.cases.index, item by item, from $params['cursor'].
      *
-     * @param array{limit?: int, cursor?: string, status?: 'open'|'processing'|'awaiting_input'|'in_review'|'approved'|'rejected'|'cancelled'|'expired', status_market?: 'PROCESSING'|'PENDING_OCR'|'PENDING'|'APPROVED'|'REPROVED'|'BLOCKED'|'CANCELLED'|'EXPIRED', kind?: 'KYC'|'KYB'|'AGE', created_after?: string, created_before?: string, external_reference?: string, tag?: string} $params
+     * @param array{limit?: int, cursor?: string|null, status?: 'open'|'processing'|'awaiting_input'|'in_review'|'approved'|'rejected'|'cancelled'|'expired', status_market?: 'PROCESSING'|'PENDING_OCR'|'PENDING'|'APPROVED'|'REPROVED'|'BLOCKED'|'CANCELLED'|'EXPIRED', kind?: 'KYC'|'KYB'|'AGE', created_after?: string, created_before?: string, external_reference?: string, tag?: string} $params
      * @return \Generator<int, Models\CaseSummary>
      */
     public function listIter(array $params = [], ?string $apiKey = null): \Generator

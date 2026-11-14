@@ -40,7 +40,7 @@ final class BeneficialOwner
             maskedIdentifier: $data['masked_identifier'] ?? null,
             name: $data['name'],
             partyId: $data['party_id'],
-            paths: array_map(static fn (array $item) => OwnershipPath::fromArray($item), $data['paths']),
+            paths: array_values(array_map(static fn (array $item) => OwnershipPath::fromArray($item), $data['paths'])),
             pathsTruncated: $data['paths_truncated'] ?? null,
         );
     }

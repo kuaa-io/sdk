@@ -31,7 +31,7 @@ final class BillingService
     /**
      * Read the credit statement. One page; statementIter() walks every page.
      *
-     * @param array{limit?: int, cursor?: string} $params
+     * @param array{limit?: int, cursor?: string|null} $params
      * @return Page<Models\StatementEntry>
      */
     public function statement(array $params = [], ?string $apiKey = null): Page
@@ -43,7 +43,7 @@ final class BillingService
     /**
      * Walks every page of api.billing.statement, item by item, from $params['cursor'].
      *
-     * @param array{limit?: int, cursor?: string} $params
+     * @param array{limit?: int, cursor?: string|null} $params
      * @return \Generator<int, Models\StatementEntry>
      */
     public function statementIter(array $params = [], ?string $apiKey = null): \Generator

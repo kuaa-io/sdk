@@ -29,7 +29,7 @@ final class Check
     {
         return new self(
             completedAt: $data['completed_at'] ?? null,
-            evidence: array_map(static fn (array $item) => Evidence::fromArray($item), $data['evidence']),
+            evidence: array_values(array_map(static fn (array $item) => Evidence::fromArray($item), $data['evidence'])),
             id: $data['id'],
             name: $data['name'],
             partyId: $data['party_id'] ?? null,

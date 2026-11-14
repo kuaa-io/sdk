@@ -21,7 +21,7 @@ final class CaptureSessionList
     public static function fromArray(array $data): self
     {
         return new self(
-            captureSessions: array_map(static fn (array $item) => CaptureSession::fromArray($item), $data['capture_sessions']),
+            captureSessions: array_values(array_map(static fn (array $item) => CaptureSession::fromArray($item), $data['capture_sessions'])),
         );
     }
 }

@@ -20,7 +20,7 @@ final class CaseOwnershipService
     /**
      * Declare shares of a company case.
      *
-     * @param array{declarations: list<OwnershipRequestDeclaration>} $params
+     * @param array{declarations: list<array{basis?: 'declaration'|'document'|'reviewer', document_id?: string, from_party_id?: string, relationship_id?: string, share_percent: float, to_party_id?: string}>} $params
      */
     public function create(string $id, array $params, ?string $idempotencyKey = null, ?string $apiKey = null): Models\OwnershipDeclaration
     {

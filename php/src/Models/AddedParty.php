@@ -64,7 +64,7 @@ final class AddedParty
             nomeFantasia: $data['nome_fantasia'] ?? null,
             primary: $data['primary'],
             razaoSocial: $data['razao_social'] ?? null,
-            relationships: array_map(static fn (array $item) => Relationship::fromArray($item), $data['relationships']),
+            relationships: array_values(array_map(static fn (array $item) => Relationship::fromArray($item), $data['relationships'])),
             situacao: $data['situacao'] ?? null,
             socialName: $data['social_name'] ?? null,
         );

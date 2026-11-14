@@ -29,7 +29,7 @@ defmodule Kuaa.MixProject do
     [
       licenses: ["MIT"],
       links: %{"Homepage" => "https://kuaa.io", "Repository" => @source_url},
-      files: ~w(lib mix.exs README.md .formatter.exs)
+      files: ~w(lib mix.exs README.md LICENSE .formatter.exs)
     ]
   end
 end

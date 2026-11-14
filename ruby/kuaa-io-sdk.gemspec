@@ -10,7 +10,7 @@ Gem::Specification.new do |spec|
   spec.homepage = "https://kuaa.io"
   spec.license = "MIT"
   spec.required_ruby_version = ">= 3.1"
-  spec.files = Dir["lib/**/*.rb"] + ["README.md"]
+  spec.files = Dir["lib/**/*.rb"] + ["README.md", "LICENSE"]
   spec.require_paths = ["lib"]
   spec.metadata = {
     "homepage_uri" => "https://kuaa.io",

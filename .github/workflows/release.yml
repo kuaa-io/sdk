@@ -6,6 +6,10 @@ name: release
 # (scripts/split-php.sh), and Swift by the tag on this repository. The other
 # registries (RubyGems, crates.io, Hex, pub.dev, Maven Central, NuGet) are
 # published by hand until each one's trusted publisher is set up.
+#
+# Nothing is published unless the CI is green on the tag's commit: the `ci`
+# job runs ci.yml (every language's gates, the drift check and Swift) on it,
+# and each publishing job needs it.
 on:
   push:
     tags: ['v*']
@@ -14,7 +18,11 @@ permissions:
   contents: read
 
 jobs:
+  ci:
+    uses: ./.github/workflows/ci.yml
+
   npm:
+    needs: ci
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -34,6 +42,7 @@ jobs:
           npm publish --access public --provenance
 
   pypi:
+    needs: ci
     runs-on: ubuntu-latest
     environment: pypi
     permissions:

@@ -28,22 +28,22 @@ Só usam a biblioteca padrão da linguagem, com duas exceções onde ela não te
 
 ## Consultas de CPF e CNPJ
 
-`lookups.person` e `lookups.business` consultam o cadastro de um CPF ou de um CNPJ sem abrir um case, e `lookups.get` lê uma consulta de novo. A resposta abre com `summary`, o que um cadastro precisa já decidido (`name`, `adult`, `alive`, `sanctioned`, `valid`…), e traz a conclusão do KUAA em `status` (`regular`, `irregular` ou `inconclusive`; `failed` numa consulta que não terminou), as `reasons`, os dados, em `provenance` de onde veio cada campo e, em `cost.credits`, os créditos cobrados (um por consulta respondida). `purpose` é obrigatório. No sandbox (`kuaa_test_…`), o CPF `000.000.001-91` e o CNPJ `SA.NDB.OX0/0001-25` respondem `regular` com dados sintéticos. Em TypeScript:
+`lookups.person` e `lookups.business` consultam o cadastro de um CPF ou de um CNPJ sem abrir um case, e `lookups.get` lê uma consulta de novo. A resposta abre com `summary`, o que um cadastro precisa já decidido (`name`, `adult`, `alive`, `sanctioned`, `valid`…), e traz a conclusão do KUAA em `status` (`regular`, `irregular` ou `inconclusive`; `failed` numa consulta que não terminou), as `reasons`, os dados, em `provenance` de onde veio cada campo e, em `cost.credits`, os créditos cobrados (um por consulta respondida; a repetição do mesmo documento no mesmo dia não cobra). `purpose` é obrigatório. No sandbox (`kuaa_test_…`), o CPF `000.000.001-91` e o CNPJ `SA.NDB.OX0/0001-25` respondem `regular` com dados sintéticos. Em TypeScript:
 
 ```ts
-const lookup = await kuaa.lookups.person({ cpf: "000.000.001-91", purpose: "onboarding" }, { idempotencyKey: "consulta-0001" });
+const lookup = await kuaa.lookups.person({ cpf, purpose: "onboarding" }, { idempotencyKey: `cadastro-${signupId}` });
 
-// O cadastro de um usuário só abre a conta quando summary.valid é verdadeiro.
-if (!lookup.summary?.valid) {
-  throw new Error(`abertura de conta negada: ${lookup.status} (${lookup.reasons.join(", ")})`);
+switch (lookup.status) {
+  case "regular":
+    return createAccount(lookup.summary?.name);
+  case "irregular": // deceased, cpf_suspended, sanctions_confirmed…
+    return refuse(lookup.reasons);
+  default: // "inconclusive" ou "failed": não bloqueie o cadastro
+    return createAccountForReview(lookup.reasons);
 }
-console.log(lookup.summary.name, lookup.summary.adult, lookup.provenance.situacao_cadastral?.source);
-
-const company = await kuaa.lookups.business({ cnpj: "SA.NDB.OX0/0001-25", purpose: "onboarding" }, { idempotencyKey: "consulta-0002" });
-const again = await kuaa.lookups.get(lookup.id);
 ```
 
-O README de cada linguagem traz o mesmo exemplo no seu idioma.
+`inconclusive` não é erro nem reprovação: o KUAA não conseguiu concluir (registro não lido, só o nome numa lista, limite diário), e o cadastro deve seguir, marcado para revisão. O README de cada linguagem traz o mesmo exemplo no seu idioma, e o [guia de integração](docs/INTEGRATION-GUIDE.md) conta o passo a passo (instalação, limites, webhooks, sandbox, erros).
 
 ## Como é feito
 

@@ -568,7 +568,7 @@ type Document struct {
 	DocumentType *string `json:"document_type"`
 	// The document row.
 	ID string `json:"id"`
-	// False for a document a newer capture replaced or that could not be used.
+	// False for a document a newer capture replaced, that could not be used or whose file was erased.
 	InForce bool `json:"in_force"`
 	// The party who presented it.
 	PartyID string `json:"party_id"`
@@ -578,7 +578,7 @@ type Document struct {
 	Requirement string `json:"requirement"`
 	// front, back or single for a document capture; null for a selfie.
 	Side *string `json:"side"`
-	// received, processed once its checks ran, refused when it cannot be used, or superseded when a newer capture replaced it.
+	// received, processed once its checks ran, refused when it cannot be used, superseded when a newer capture replaced it, or erased when its file was erased at the data subject's request.
 	Status string `json:"status"`
 }
 

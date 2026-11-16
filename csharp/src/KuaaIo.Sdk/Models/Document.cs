@@ -41,7 +41,7 @@ public sealed record Document
     [JsonPropertyName("id")]
     public required string Id { get; init; }
 
-    /// <summary>False for a document a newer capture replaced or that could not be used.</summary>
+    /// <summary>False for a document a newer capture replaced, that could not be used or whose file was erased.</summary>
     [JsonPropertyName("in_force")]
     public required bool InForce { get; init; }
 
@@ -61,7 +61,7 @@ public sealed record Document
     [JsonPropertyName("side")]
     public string? Side { get; init; }
 
-    /// <summary>received, processed once its checks ran, refused when it cannot be used, or superseded when a newer capture replaced it.</summary>
+    /// <summary>received, processed once its checks ran, refused when it cannot be used, superseded when a newer capture replaced it, or erased when its file was erased at the data subject's request.</summary>
     [JsonPropertyName("status")]
     public required string Status { get; init; }
 }

@@ -27,10 +27,10 @@ changing anything.
   properties although the API answers a map. The operations come from
   kuaa.io's route names (`api.cases.tags.store` is `case_tags.create`; a
   resource named alone, `api.health`, is `health.get`).
-- `openapi.json` is the document kuaa.io serves at `/docs/openapi.json`
+- `openapi.json` is the document kuaa.io serves at `/documentacao/openapi.json`
   (`API_DOCS_ENABLED=true`). Never edit it here: change the API in kuaa.io
   (`routes/openapi.go`), boot it, and run
-  `go run ./cmd/sdkgen -sync http://127.0.0.1:<port>/docs/openapi.json`.
+  `go run ./cmd/sdkgen -sync http://127.0.0.1:<port>/documentacao/openapi.json`.
 - `testdata/webhook-vectors.json` and its copy in every SDK's tests are
   written by `generator/vectors.go`, deterministically. They were checked
   against hesape/webhook's own validator, the code kuaa.io signs with.

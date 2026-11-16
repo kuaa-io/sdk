@@ -2,10 +2,10 @@
 //
 //	go run ./cmd/sdkgen                                  # every language
 //	go run ./cmd/sdkgen -language go                     # one
-//	go run ./cmd/sdkgen -sync http://127.0.0.1:8080/docs/openapi.json
+//	go run ./cmd/sdkgen -sync http://127.0.0.1:8080/documentacao/openapi.json
 //	go run ./cmd/sdkgen -sync ../openapi.json            # a file
 //
-// -sync copies the contract kuaa.io serves at /docs/openapi.json (with
+// -sync copies the contract kuaa.io serves at /documentacao/openapi.json (with
 // API_DOCS_ENABLED=true) into openapi.json first, so the contract the SDKs
 // were written from is kept beside them. Every run also writes
 // testdata/webhook-vectors.json, the webhook test vectors each SDK's tests

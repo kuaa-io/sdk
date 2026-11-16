@@ -546,7 +546,7 @@ export interface Document {
   document_type: string | null;
   /** The document row. */
   id: string;
-  /** False for a document a newer capture replaced or that could not be used. */
+  /** False for a document a newer capture replaced, that could not be used or whose file was erased. */
   in_force: boolean;
   /** The party who presented it. */
   party_id: string;
@@ -556,7 +556,7 @@ export interface Document {
   requirement: "identity_document" | "selfie";
   /** front, back or single for a document capture; null for a selfie. */
   side: string | null;
-  /** received, processed once its checks ran, refused when it cannot be used, or superseded when a newer capture replaced it. */
+  /** received, processed once its checks ran, refused when it cannot be used, superseded when a newer capture replaced it, or erased when its file was erased at the data subject's request. */
   status: string;
 }
 

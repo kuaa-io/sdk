@@ -664,7 +664,7 @@ class Document:
     id: str
     """The document row."""
     in_force: bool
-    """False for a document a newer capture replaced or that could not be used."""
+    """False for a document a newer capture replaced, that could not be used or whose file was erased."""
     party_id: str
     """The party who presented it."""
     received_at: str
@@ -674,7 +674,7 @@ class Document:
     side: str | None
     """front, back or single for a document capture; null for a selfie."""
     status: str
-    """received, processed once its checks ran, refused when it cannot be used, or superseded when a newer capture replaced it."""
+    """received, processed once its checks ran, refused when it cannot be used, superseded when a newer capture replaced it, or erased when its file was erased at the data subject's request."""
 
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> Document:

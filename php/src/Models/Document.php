@@ -20,7 +20,7 @@ final class Document
         public readonly ?string $documentType,
         /** The document row. */
         public readonly string $id,
-        /** False for a document a newer capture replaced or that could not be used. */
+        /** False for a document a newer capture replaced, that could not be used or whose file was erased. */
         public readonly bool $inForce,
         /** The party who presented it. */
         public readonly string $partyId,
@@ -33,7 +33,7 @@ final class Document
         public readonly string $requirement,
         /** front, back or single for a document capture; null for a selfie. */
         public readonly ?string $side,
-        /** received, processed once its checks ran, refused when it cannot be used, or superseded when a newer capture replaced it. */
+        /** received, processed once its checks ran, refused when it cannot be used, superseded when a newer capture replaced it, or erased when its file was erased at the data subject's request. */
         public readonly string $status,
     ) {
     }

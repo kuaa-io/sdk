@@ -82,7 +82,7 @@ public final class Document {
         return id;
     }
 
-    /** @return False for a document a newer capture replaced or that could not be used. */
+    /** @return False for a document a newer capture replaced, that could not be used or whose file was erased. */
     public boolean getInForce() {
         return inForce;
     }
@@ -107,7 +107,7 @@ public final class Document {
         return side;
     }
 
-    /** @return received, processed once its checks ran, refused when it cannot be used, or superseded when a newer capture replaced it. */
+    /** @return received, processed once its checks ran, refused when it cannot be used, superseded when a newer capture replaced it, or erased when its file was erased at the data subject's request. */
     public String getStatus() {
         return status;
     }

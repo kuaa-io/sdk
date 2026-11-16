@@ -966,12 +966,12 @@ defmodule Kuaa.Document do
   * `decision`: The reviewer's decision in force about the document, the newest one, or null while nobody decided. The reviewer's reason never leaves through the API.
   * `document_type`: The type of a document capture, such as CNH or RG; null for a selfie.
   * `id`: The document row.
-  * `in_force`: False for a document a newer capture replaced or that could not be used.
+  * `in_force`: False for a document a newer capture replaced, that could not be used or whose file was erased.
   * `party_id`: The party who presented it.
   * `received_at`: When the file was received.
   * `requirement` (one of `"identity_document"`, `"selfie"`): What the document answers of what the case's workflow requires.
   * `side`: front, back or single for a document capture; null for a selfie.
-  * `status`: received, processed once its checks ran, refused when it cannot be used, or superseded when a newer capture replaced it.
+  * `status`: received, processed once its checks ran, refused when it cannot be used, superseded when a newer capture replaced it, or erased when its file was erased at the data subject's request.
   """
   @type t :: %__MODULE__{
           capture: String.t(),

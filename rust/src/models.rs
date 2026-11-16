@@ -439,7 +439,7 @@ pub struct Document {
     pub document_type: Option<String>,
     /// The document row.
     pub id: String,
-    /// False for a document a newer capture replaced or that could not be used.
+    /// False for a document a newer capture replaced, that could not be used or whose file was erased.
     pub in_force: bool,
     /// The party who presented it.
     pub party_id: String,
@@ -449,7 +449,7 @@ pub struct Document {
     pub requirement: DocumentRequirement,
     /// front, back or single for a document capture; null for a selfie.
     pub side: Option<String>,
-    /// received, processed once its checks ran, refused when it cannot be used, or superseded when a newer capture replaced it.
+    /// received, processed once its checks ran, refused when it cannot be used, superseded when a newer capture replaced it, or erased when its file was erased at the data subject's request.
     pub status: String,
 }
 

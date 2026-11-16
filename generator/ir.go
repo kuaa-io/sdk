@@ -1,5 +1,5 @@
 // Package generator builds KUAA's SDKs from the public API's contract: the
-// OpenAPI document kuaa.io serves at /docs/openapi.json is read into an
+// OpenAPI document kuaa.io serves at /documentacao/openapi.json is read into an
 // intermediate representation that no language knows about -- services,
 // methods, models, pagination -- and one emitter per language renders it.
 // The SDKs under sdk/<language> are output and are never edited by hand;

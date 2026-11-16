@@ -2050,7 +2050,8 @@ final class Document {
   /// The document row.
   final String id;
 
-  /// False for a document a newer capture replaced or that could not be used.
+  /// False for a document a newer capture replaced, that could not be used or
+  /// whose file was erased.
   final bool inForce;
 
   /// The party who presented it.
@@ -2068,7 +2069,8 @@ final class Document {
   final String? side;
 
   /// received, processed once its checks ran, refused when it cannot be used,
-  /// or superseded when a newer capture replaced it.
+  /// superseded when a newer capture replaced it, or erased when its file was
+  /// erased at the data subject's request.
   final String status;
 
   /// The JSON the API answers.

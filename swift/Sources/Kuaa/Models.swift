@@ -796,7 +796,7 @@ public struct Document: Codable, Sendable, Hashable {
     public let documentType: String?
     /// The document row.
     public let id: String
-    /// False for a document a newer capture replaced or that could not be used.
+    /// False for a document a newer capture replaced, that could not be used or whose file was erased.
     public let inForce: Bool
     /// The party who presented it.
     public let partyID: String
@@ -806,7 +806,7 @@ public struct Document: Codable, Sendable, Hashable {
     public let requirement: DocumentRequirement
     /// front, back or single for a document capture; null for a selfie.
     public let side: String?
-    /// received, processed once its checks ran, refused when it cannot be used, or superseded when a newer capture replaced it.
+    /// received, processed once its checks ran, refused when it cannot be used, superseded when a newer capture replaced it, or erased when its file was erased at the data subject's request.
     public let status: String
 
     public init(capture: DocumentCapture, capturedAt: String?, decision: DocumentDecision?, documentType: String?, id: String, inForce: Bool, partyID: String, receivedAt: String, requirement: DocumentRequirement, side: String?, status: String) {

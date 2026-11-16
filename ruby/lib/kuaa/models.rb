@@ -1237,7 +1237,7 @@ module Kuaa
     # @return [String]
     attr_reader :id
 
-    # False for a document a newer capture replaced or that could not be used.
+    # False for a document a newer capture replaced, that could not be used or whose file was erased.
     # @return [Boolean]
     attr_reader :in_force
 
@@ -1257,7 +1257,7 @@ module Kuaa
     # @return [String, nil]
     attr_reader :side
 
-    # received, processed once its checks ran, refused when it cannot be used, or superseded when a newer capture replaced it.
+    # received, processed once its checks ran, refused when it cannot be used, superseded when a newer capture replaced it, or erased when its file was erased at the data subject's request.
     # @return [String]
     attr_reader :status
 

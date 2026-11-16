@@ -48,7 +48,7 @@ O README de cada linguagem traz o mesmo exemplo no seu idioma.
 ## Como é feito
 
 ```
-openapi.json      o contrato da API pública, servido pelo kuaa.io em /docs/openapi.json
+openapi.json      o contrato da API pública, servido pelo kuaa.io em /documentacao/openapi.json
 generator/        OpenAPI → IR neutra → um emissor por linguagem (templates)
 cmd/sdkgen        o comando que gera
 testdata/         os vetores de teste dos webhooks, gerados em Go e copiados para os testes de cada SDK
@@ -57,7 +57,7 @@ Package.swift     o manifesto do Swift na raiz, que o SwiftPM exige
 ```
 
 ```sh
-go run ./cmd/sdkgen -sync http://127.0.0.1:8080/docs/openapi.json   # contrato novo (kuaa.io com API_DOCS_ENABLED=true)
+go run ./cmd/sdkgen -sync http://127.0.0.1:8080/documentacao/openapi.json   # contrato novo (kuaa.io com API_DOCS_ENABLED=true)
 go run ./cmd/sdkgen                                                  # regenerar
 ./check.sh                                                           # todos os gates
 ```

@@ -74,6 +74,113 @@ Map<String, Object?> summary(String id) => {
   'updated_at': '2027-01-15T08:00:00Z',
 };
 
+const emptyScreening = <String, Object?>{
+  'matches': <Object?>[],
+  'sources': <Object?>[],
+  'unavailable': <Object?>[],
+};
+
+const personLookup = <String, Object?>{
+  'id': 'lkp_1',
+  'object': 'lookup',
+  'kind': 'person',
+  'document': '***.000.001-**',
+  'livemode': true,
+  'environment': 'live',
+  'purpose': 'onboarding',
+  'legal_basis': 'lgpd.art7.v',
+  'status': 'regular',
+  'reasons': <Object?>[],
+  'rule_version': 'lookup.status.br.v1',
+  'summary': {
+    'name': 'PESSOA SINTETICA',
+    'birth_date': '1990-01-01',
+    'adult': true,
+    'alive': true,
+    'sanctioned': false,
+    'valid': true,
+  },
+  'person': {
+    'full_name': 'PESSOA SINTETICA',
+    'birth_date': '1990-01-01',
+    'situacao_cadastral': 'REGULAR',
+    'deceased': false,
+    'pep': false,
+  },
+  'provenance': <String, Object?>{},
+  'screening': emptyScreening,
+  'sources': [
+    {
+      'source': 'directd:CadastroPessoaFisicaPlus',
+      'outcome': 'found',
+      'cached': false,
+    },
+  ],
+  'cost': {
+    'bureau_price_cents': 36,
+    'bureau_charged_cents': 36,
+    'token_source': 'platform',
+    'credits': 1,
+  },
+  'created_at': '2027-01-15T08:00:00Z',
+};
+
+const businessLookup = <String, Object?>{
+  'id': 'lkp_2',
+  'object': 'lookup',
+  'kind': 'business',
+  'document': '**.***.***/0001-25',
+  'livemode': false,
+  'environment': 'sandbox',
+  'purpose': 'onboarding',
+  'legal_basis': 'lgpd.art7.v',
+  'status': 'irregular',
+  'reasons': ['cnpj_unfit', 'sanctions_confirmed'],
+  'rule_version': 'lookup.status.br.v1',
+  'summary': {
+    'name': 'EMPRESA SINTETICA LTDA',
+    'opened_at': '2010-05-04',
+    'active': false,
+    'sanctioned': true,
+    'valid': false,
+  },
+  'company': {
+    'razao_social': 'EMPRESA SINTETICA LTDA',
+    'situacao_cadastral': 'INAPTA',
+    'data_fundacao': '2010-05-04',
+  },
+  'provenance': <String, Object?>{},
+  'screening': emptyScreening,
+  'sources': <Object?>[],
+  'cost': {
+    'bureau_price_cents': 0,
+    'bureau_charged_cents': 0,
+    'token_source': 'sandbox',
+    'credits': 0,
+  },
+  'created_at': '2027-01-15T08:00:00Z',
+};
+
+const inconclusiveLookup = <String, Object?>{
+  'id': 'lkp_3',
+  'object': 'lookup',
+  'kind': 'person',
+  'document': '***.000.001-**',
+  'livemode': true,
+  'environment': 'live',
+  'purpose': 'onboarding',
+  'legal_basis': 'lgpd.art7.v',
+  'status': 'inconclusive',
+  'reasons': ['daily_limit_reached'],
+  'rule_version': 'lookup.status.br.v1',
+  'summary': null,
+  'provenance': <String, Object?>{},
+  'screening': emptyScreening,
+  'sources': <Object?>[],
+  'cost': {'bureau_price_cents': 0, 'bureau_charged_cents': 0, 'credits': 0},
+  'created_at': '2027-01-15T08:00:00Z',
+};
+
 void main() {
   test('a call carries the key and unwraps the data', () async {
     final (kuaa, seen) = client(
@@ -295,6 +402,100 @@ void main() {
     expect(got.caseId, 'case_1');
     expect(seen.single.method, 'DELETE');
     expect(seen.single.url.query, 'tag=prioridade&tag=revisar');
+  });
+
+  test(
+    'a person lookup sends the CPF as text and answers the summary',
+    () async {
+      final (kuaa, seen) = client((_) => json(201, {'data': personLookup}));
+      final got = await kuaa.lookups.person(
+        const PersonLookupRequest(cpf: '000.000.001-91', purpose: 'onboarding'),
+        idempotencyKey: 'signup-1',
+      );
+      expect(seen.single.method, 'POST');
+      expect(seen.single.url.path, '/v1/lookups/person');
+      expect(seen.single.headers['idempotency-key'], 'signup-1');
+      expect(jsonDecode(seen.single.body), {
+        'cpf': '000.000.001-91',
+        'purpose': 'onboarding',
+      });
+      expect(got.status, 'regular');
+      final summary = got.summary!;
+      expect(summary.valid, true);
+      expect(summary.sanctioned, false);
+      expect(summary.name, 'PESSOA SINTETICA');
+      expect(summary.adult, true);
+      expect(summary.alive, true);
+      expect(got.cost.credits, 1);
+      expect(got.person!.pep, false);
+      expect(kuaa.lastResponse!.status, 201);
+    },
+  );
+
+  test('a business lookup and an inconclusive read back', () async {
+    final (kuaa, seen) = client(
+      (request) => request.method == 'GET'
+          ? json(200, {'data': inconclusiveLookup})
+          : json(201, {'data': businessLookup}),
+    );
+    final company = await kuaa.lookups.business(
+      const BusinessLookupRequest(
+        cnpj: 'SA.NDB.OX0/0001-25',
+        purpose: 'onboarding',
+        product: 'plus',
+      ),
+    );
+    expect(seen[0].url.path, '/v1/lookups/business');
+    expect(jsonDecode(seen[0].body), {
+      'cnpj': 'SA.NDB.OX0/0001-25',
+      'purpose': 'onboarding',
+      'product': 'plus',
+    });
+    expect(company.status, 'irregular');
+    expect(company.reasons, ['cnpj_unfit', 'sanctions_confirmed']);
+    final summary = company.summary!;
+    expect(summary.valid, false);
+    expect(summary.sanctioned, true);
+    expect(summary.active, false);
+    expect(summary.openedAt, '2010-05-04');
+    expect(company.company!.situacaoCadastral, 'INAPTA');
+    // An inconclusive lookup is an answer, not an error: the sign-up is not blocked.
+    final again = await kuaa.lookups.get('lkp_3');
+    expect(seen[1].url.path, '/v1/lookups/lkp_3');
+    expect(again.status, 'inconclusive');
+    expect(again.reasons, ['daily_limit_reached']);
+    expect(again.summary, isNull);
+    expect(again.cost.credits, 0);
+  });
+
+  test('a lookup refusal is a typed error', () async {
+    final refusals = <String, (int, String, Map<String, String>)>{
+      'lkp_401': (401, 'unauthenticated', {}),
+      'lkp_402': (402, 'payment_required', {}),
+      'lkp_429': (429, 'rate_limited', {'retry-after': '30'}),
+    };
+    final (kuaa, _) = client((request) {
+      final (status, code, headers) = refusals[request.url.pathSegments.last]!;
+      return json(status, {
+        'error': {'code': code, 'message': 'refused'},
+      }, headers);
+    });
+    for (final MapEntry(key: id, value: (status, code, headers))
+        in refusals.entries) {
+      await expectLater(
+        kuaa.lookups.get(id),
+        throwsA(
+          isA<KuaaException>()
+              .having((error) => error.status, 'status', status)
+              .having((error) => error.code, 'code', code)
+              .having(
+                (error) => error.retryAfter,
+                'retryAfter',
+                headers.isEmpty ? isNull : 30,
+              ),
+        ),
+      );
+    }
   });
 
   // The vectors are generated once, in Go, by sdk/generator, and every SDK

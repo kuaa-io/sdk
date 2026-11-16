@@ -140,6 +140,86 @@ $tests['a list query repeats its name'] = static function (): void {
     check($got->caseId === 'case_1' && $seen[0]['method'] === 'DELETE' && $seen[0]['url'] === 'http://kuaa.test/v1/cases/case_1/tags?tag=prioridade&tag=revisar', 'request ' . $seen[0]['url']);
 };
 
+function personLookup(): array
+{
+    return [
+        'id' => 'lkp_1', 'object' => 'lookup', 'kind' => 'person', 'document' => '***.000.001-**', 'livemode' => true, 'environment' => 'live', 'purpose' => 'onboarding',
+        'legal_basis' => 'lgpd.art7.v', 'status' => 'regular', 'reasons' => [], 'rule_version' => 'lookup.status.br.v1',
+        'summary' => ['name' => 'PESSOA SINTETICA', 'birth_date' => '1990-01-01', 'adult' => true, 'alive' => true, 'sanctioned' => false, 'valid' => true],
+        'person' => ['full_name' => 'PESSOA SINTETICA', 'birth_date' => '1990-01-01', 'situacao_cadastral' => 'REGULAR', 'deceased' => false, 'pep' => false],
+        'provenance' => [], 'screening' => ['matches' => [], 'sources' => [], 'unavailable' => []],
+        'sources' => [['source' => 'directd:CadastroPessoaFisicaPlus', 'outcome' => 'found', 'cached' => false]],
+        'cost' => ['bureau_price_cents' => 36, 'bureau_charged_cents' => 36, 'token_source' => 'platform', 'credits' => 1], 'created_at' => '2027-01-15T08:00:00Z',
+    ];
+}
+
+function businessLookup(): array
+{
+    return [
+        'id' => 'lkp_2', 'object' => 'lookup', 'kind' => 'business', 'document' => '**.***.***/0001-25', 'livemode' => false, 'environment' => 'sandbox', 'purpose' => 'onboarding',
+        'legal_basis' => 'lgpd.art7.v', 'status' => 'irregular', 'reasons' => ['cnpj_unfit', 'sanctions_confirmed'], 'rule_version' => 'lookup.status.br.v1',
+        'summary' => ['name' => 'EMPRESA SINTETICA LTDA', 'opened_at' => '2010-05-04', 'active' => false, 'sanctioned' => true, 'valid' => false],
+        'company' => ['razao_social' => 'EMPRESA SINTETICA LTDA', 'situacao_cadastral' => 'INAPTA', 'data_fundacao' => '2010-05-04'],
+        'provenance' => [], 'screening' => ['matches' => [], 'sources' => [], 'unavailable' => []], 'sources' => [],
+        'cost' => ['bureau_price_cents' => 0, 'bureau_charged_cents' => 0, 'token_source' => 'sandbox', 'credits' => 0], 'created_at' => '2027-01-15T08:00:00Z',
+    ];
+}
+
+function inconclusiveLookup(): array
+{
+    return [
+        'id' => 'lkp_3', 'object' => 'lookup', 'kind' => 'person', 'document' => '***.000.001-**', 'livemode' => true, 'environment' => 'live', 'purpose' => 'onboarding',
+        'legal_basis' => 'lgpd.art7.v', 'status' => 'inconclusive', 'reasons' => ['daily_limit_reached'], 'rule_version' => 'lookup.status.br.v1', 'summary' => null,
+        'provenance' => [], 'screening' => ['matches' => [], 'sources' => [], 'unavailable' => []], 'sources' => [],
+        'cost' => ['bureau_price_cents' => 0, 'bureau_charged_cents' => 0, 'credits' => 0], 'created_at' => '2027-01-15T08:00:00Z',
+    ];
+}
+
+$tests['a person lookup sends the CPF as text and answers the summary'] = static function (): void {
+    [$kuaa, $seen] = client(static fn (): array => [201, [], ['data' => personLookup()]]);
+    $got = $kuaa->lookups->person(['cpf' => '000.000.001-91', 'purpose' => 'onboarding'], idempotencyKey: 'signup-1');
+    check($seen[0]['method'] === 'POST' && $seen[0]['url'] === 'http://kuaa.test/v1/lookups/person' && $seen[0]['headers']['Idempotency-Key'] === 'signup-1', 'request');
+    check(json_decode((string) $seen[0]['body'], true) === ['cpf' => '000.000.001-91', 'purpose' => 'onboarding'], 'body');
+    $summary = $got->summary;
+    check($got->status === 'regular' && $summary !== null && $summary->valid && !$summary->sanctioned && $summary->name === 'PESSOA SINTETICA', 'summary');
+    check($summary->adult === true && $summary->alive === true && $got->cost->credits === 1 && $got->person !== null && $got->person->pep === false, 'lookup');
+    check($kuaa->lastResponse !== null && $kuaa->lastResponse->status === 201, 'last response');
+};
+
+$tests['a business lookup and an inconclusive read back'] = static function (): void {
+    [$kuaa, $seen] = client(static fn (array $request): array => $request['method'] === 'GET'
+        ? [200, [], ['data' => inconclusiveLookup()]]
+        : [201, [], ['data' => businessLookup()]]);
+    $company = $kuaa->lookups->business(['cnpj' => 'SA.NDB.OX0/0001-25', 'purpose' => 'onboarding', 'product' => 'plus']);
+    check($seen[0]['url'] === 'http://kuaa.test/v1/lookups/business', 'business path');
+    check(json_decode((string) $seen[0]['body'], true) === ['cnpj' => 'SA.NDB.OX0/0001-25', 'purpose' => 'onboarding', 'product' => 'plus'], 'business body');
+    $summary = $company->summary;
+    check($company->status === 'irregular' && $company->reasons === ['cnpj_unfit', 'sanctions_confirmed'] && $summary !== null, 'business lookup');
+    check(!$summary->valid && $summary->sanctioned && $summary->active === false && $summary->openedAt === '2010-05-04', 'business summary');
+    check($company->company !== null && $company->company->situacaoCadastral === 'INAPTA', 'company');
+    // An inconclusive lookup is an answer, not an error: the sign-up is not blocked.
+    $again = $kuaa->lookups->get('lkp_3');
+    check($seen[1]['url'] === 'http://kuaa.test/v1/lookups/lkp_3', 'get path');
+    check($again->status === 'inconclusive' && $again->reasons === ['daily_limit_reached'] && $again->summary === null && $again->cost->credits === 0, 'inconclusive');
+};
+
+$tests['a lookup refusal is a typed error'] = static function (): void {
+    $refusals = ['lkp_401' => [401, 'unauthenticated', []], 'lkp_402' => [402, 'payment_required', []], 'lkp_429' => [429, 'rate_limited', ['retry-after' => '30']]];
+    [$kuaa] = client(static function (array $request) use ($refusals): array {
+        [$status, $code, $extra] = $refusals[basename($request['url'])];
+        return [$status, $extra, ['error' => ['code' => $code, 'message' => 'refused']]];
+    });
+    foreach ($refusals as $id => [$status, $code, $extra]) {
+        try {
+            $kuaa->lookups->get($id);
+            check(false, "a {$status} did not throw");
+        } catch (KuaaException $refused) {
+            check($refused->status === $status && $refused->errorCode === $code, "refusal {$status}");
+            check($refused->retryAfter === ($extra === [] ? null : 30), "retry after {$status}");
+        }
+    }
+};
+
 // The vectors are generated once, in Go, by sdk/generator, and every SDK
 // checks its verification against them.
 $tests['the webhook vectors'] = static function (): void {

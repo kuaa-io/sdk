@@ -49,6 +49,12 @@ public class KuaaTests
 
     private const string CaseJson = """{"id":"case_1","external_reference":"pedido-1","kind":"KYC","status":"open","status_market":"PROCESSING","livemode":false,"custom_status":null,"current_state":"collect_identity","workflow_definition_id":null,"policy_version_id":null,"parent_case_id":null,"child_group":null,"parties":[{"id":"party_1","kind":"PERSON","primary":true,"identity_id":null,"cpf":"12345678909"}],"relationships":[],"created_at":"2027-01-15T08:00:00Z","updated_at":"2027-01-15T08:00:00Z"}""";
 
+    private const string PersonLookupJson = """{"id":"lkp_1","object":"lookup","kind":"person","document":"***.000.001-**","livemode":true,"environment":"live","purpose":"onboarding","legal_basis":"lgpd.art7.v","status":"regular","reasons":[],"rule_version":"lookup.status.br.v1","summary":{"name":"PESSOA SINTETICA","birth_date":"1990-01-01","adult":true,"alive":true,"sanctioned":false,"valid":true},"person":{"full_name":"PESSOA SINTETICA","birth_date":"1990-01-01","situacao_cadastral":"REGULAR","deceased":false,"pep":false},"provenance":{},"screening":{"matches":[],"sources":[],"unavailable":[]},"sources":[{"source":"directd:CadastroPessoaFisicaPlus","outcome":"found","cached":false}],"cost":{"bureau_price_cents":36,"bureau_charged_cents":36,"token_source":"platform","credits":1},"created_at":"2027-01-15T08:00:00Z"}""";
+
+    private const string BusinessLookupJson = """{"id":"lkp_2","object":"lookup","kind":"business","document":"**.***.***/0001-25","livemode":false,"environment":"sandbox","purpose":"onboarding","legal_basis":"lgpd.art7.v","status":"irregular","reasons":["cnpj_unfit","sanctions_confirmed"],"rule_version":"lookup.status.br.v1","summary":{"name":"EMPRESA SINTETICA LTDA","opened_at":"2010-05-04","active":false,"sanctioned":true,"valid":false},"company":{"razao_social":"EMPRESA SINTETICA LTDA","situacao_cadastral":"INAPTA","data_fundacao":"2010-05-04"},"provenance":{},"screening":{"matches":[],"sources":[],"unavailable":[]},"sources":[],"cost":{"bureau_price_cents":0,"bureau_charged_cents":0,"token_source":"sandbox","credits":0},"created_at":"2027-01-15T08:00:00Z"}""";
+
+    private const string InconclusiveLookupJson = """{"id":"lkp_3","object":"lookup","kind":"person","document":"***.000.001-**","livemode":true,"environment":"live","purpose":"onboarding","legal_basis":"lgpd.art7.v","status":"inconclusive","reasons":["daily_limit_reached"],"rule_version":"lookup.status.br.v1","summary":null,"provenance":{},"screening":{"matches":[],"sources":[],"unavailable":[]},"sources":[],"cost":{"bureau_price_cents":0,"bureau_charged_cents":0,"credits":0},"created_at":"2027-01-15T08:00:00Z"}""";
+
     private static string Summary(string id) =>
         $$"""{"id":"{{id}}","external_reference":"ref-{{id}}","kind":"KYC","status":"open","status_market":"PROCESSING","livemode":false,"current_state":"start","workflow_definition_id":null,"workflow_version_id":null,"policy_version_id":null,"created_at":"2027-01-15T08:00:00Z","updated_at":"2027-01-15T08:00:00Z"}""";
 
@@ -187,6 +193,80 @@ public class KuaaTests
         var seen = Assert.Single(recorder.Requests);
         Assert.Equal(HttpMethod.Delete, seen.Method);
         Assert.Equal("?tag=prioridade&tag=revisar", seen.Url.Query);
+    }
+
+    [Fact]
+    public async Task APersonLookupSendsTheCpfAsTextAndAnswersTheSummary()
+    {
+        var recorder = new Recorder(_ => new Answer(HttpStatusCode.Created, "{\"data\":" + PersonLookupJson + "}"));
+        var kuaa = Client(recorder);
+        var got = await kuaa.Lookups.PersonAsync(new PersonLookupRequest { Cpf = "000.000.001-91", Purpose = "onboarding" }, new RequestOptions { IdempotencyKey = "signup-1" });
+        var seen = Assert.Single(recorder.Requests);
+        Assert.Equal(HttpMethod.Post, seen.Method);
+        Assert.Equal("/v1/lookups/person", seen.Url.AbsolutePath);
+        Assert.Equal("signup-1", seen.Headers["Idempotency-Key"]);
+        Assert.Equal("""{"cpf":"000.000.001-91","purpose":"onboarding"}""", Encoding.UTF8.GetString(seen.Body!));
+        Assert.Equal("regular", got.Status);
+        var summary = got.Summary!;
+        Assert.True(summary.Valid);
+        Assert.False(summary.Sanctioned);
+        Assert.Equal("PESSOA SINTETICA", summary.Name);
+        Assert.True(summary.Adult);
+        Assert.True(summary.Alive);
+        Assert.Equal(1, got.Cost.Credits);
+        Assert.False(got.Person!.Pep);
+        Assert.Equal(201, kuaa.LastResponse!.Status);
+    }
+
+    [Fact]
+    public async Task ABusinessLookupAndAnInconclusiveReadBack()
+    {
+        var recorder = new Recorder(seen => seen.Method == HttpMethod.Get
+            ? new Answer(HttpStatusCode.OK, "{\"data\":" + InconclusiveLookupJson + "}")
+            : new Answer(HttpStatusCode.Created, "{\"data\":" + BusinessLookupJson + "}"));
+        var kuaa = Client(recorder);
+        var company = await kuaa.Lookups.BusinessAsync(new BusinessLookupRequest { Cnpj = "SA.NDB.OX0/0001-25", Purpose = "onboarding", Product = "plus" });
+        Assert.Equal("/v1/lookups/business", recorder.Requests[0].Url.AbsolutePath);
+        using (var body = JsonDocument.Parse(recorder.Requests[0].Body!))
+        {
+            Assert.Equal(3, body.RootElement.EnumerateObject().Count());
+            Assert.Equal("SA.NDB.OX0/0001-25", body.RootElement.GetProperty("cnpj").GetString());
+            Assert.Equal("onboarding", body.RootElement.GetProperty("purpose").GetString());
+            Assert.Equal("plus", body.RootElement.GetProperty("product").GetString());
+        }
+        Assert.Equal("irregular", company.Status);
+        Assert.Equal(["cnpj_unfit", "sanctions_confirmed"], company.Reasons);
+        var summary = company.Summary!;
+        Assert.False(summary.Valid);
+        Assert.True(summary.Sanctioned);
+        Assert.False(summary.Active);
+        Assert.Equal("2010-05-04", summary.OpenedAt);
+        Assert.Equal("INAPTA", company.Company!.SituacaoCadastral);
+        // An inconclusive lookup is an answer, not an error: the sign-up is not blocked.
+        var again = await kuaa.Lookups.GetAsync("lkp_3");
+        Assert.Equal("/v1/lookups/lkp_3", recorder.Requests[1].Url.AbsolutePath);
+        Assert.Equal("inconclusive", again.Status);
+        Assert.Equal(["daily_limit_reached"], again.Reasons);
+        Assert.Null(again.Summary);
+        Assert.Equal(0, again.Cost.Credits);
+    }
+
+    [Fact]
+    public async Task ALookupRefusalIsATypedError()
+    {
+        var recorder = new Recorder(seen => seen.Url.AbsolutePath switch
+        {
+            "/v1/lookups/lkp_401" => new Answer(HttpStatusCode.Unauthorized, """{"error":{"code":"unauthenticated","message":"refused"}}"""),
+            "/v1/lookups/lkp_402" => new Answer(HttpStatusCode.PaymentRequired, """{"error":{"code":"payment_required","message":"refused"}}"""),
+            _ => new Answer(HttpStatusCode.TooManyRequests, """{"error":{"code":"rate_limited","message":"refused"}}""", new() { ["Retry-After"] = "30" }),
+        });
+        var kuaa = Client(recorder);
+        var unauthenticated = await Assert.ThrowsAsync<KuaaException>(() => kuaa.Lookups.GetAsync("lkp_401"));
+        Assert.Equal((401, "unauthenticated"), (unauthenticated.Status, unauthenticated.Code));
+        var unpaid = await Assert.ThrowsAsync<KuaaException>(() => kuaa.Lookups.GetAsync("lkp_402"));
+        Assert.Equal((402, "payment_required"), (unpaid.Status, unpaid.Code));
+        var limited = await Assert.ThrowsAsync<KuaaException>(() => kuaa.Lookups.GetAsync("lkp_429"));
+        Assert.Equal((429, "rate_limited", 30), (limited.Status, limited.Code, limited.RetryAfter));
     }
 
     /// <summary>The vectors are generated once, in Go, by sdk/generator, and every SDK checks its verification against them.</summary>

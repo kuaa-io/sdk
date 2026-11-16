@@ -30,6 +30,103 @@ defmodule KuaaTest do
     "updated_at" => "2027-01-15T08:00:00Z"
   }
 
+  @person_lookup %{
+    "id" => "lkp_1",
+    "object" => "lookup",
+    "kind" => "person",
+    "document" => "***.000.001-**",
+    "livemode" => true,
+    "environment" => "live",
+    "purpose" => "onboarding",
+    "legal_basis" => "lgpd.art7.v",
+    "status" => "regular",
+    "reasons" => [],
+    "rule_version" => "lookup.status.br.v1",
+    "summary" => %{
+      "name" => "PESSOA SINTETICA",
+      "birth_date" => "1990-01-01",
+      "adult" => true,
+      "alive" => true,
+      "sanctioned" => false,
+      "valid" => true
+    },
+    "person" => %{
+      "full_name" => "PESSOA SINTETICA",
+      "birth_date" => "1990-01-01",
+      "situacao_cadastral" => "REGULAR",
+      "deceased" => false,
+      "pep" => false
+    },
+    "provenance" => %{},
+    "screening" => %{"matches" => [], "sources" => [], "unavailable" => []},
+    "sources" => [
+      %{"source" => "directd:CadastroPessoaFisicaPlus", "outcome" => "found", "cached" => false}
+    ],
+    "cost" => %{
+      "bureau_price_cents" => 36,
+      "bureau_charged_cents" => 36,
+      "token_source" => "platform",
+      "credits" => 1
+    },
+    "created_at" => "2027-01-15T08:00:00Z"
+  }
+
+  @business_lookup %{
+    "id" => "lkp_2",
+    "object" => "lookup",
+    "kind" => "business",
+    "document" => "**.***.***/0001-25",
+    "livemode" => false,
+    "environment" => "sandbox",
+    "purpose" => "onboarding",
+    "legal_basis" => "lgpd.art7.v",
+    "status" => "irregular",
+    "reasons" => ["cnpj_unfit", "sanctions_confirmed"],
+    "rule_version" => "lookup.status.br.v1",
+    "summary" => %{
+      "name" => "EMPRESA SINTETICA LTDA",
+      "opened_at" => "2010-05-04",
+      "active" => false,
+      "sanctioned" => true,
+      "valid" => false
+    },
+    "company" => %{
+      "razao_social" => "EMPRESA SINTETICA LTDA",
+      "situacao_cadastral" => "INAPTA",
+      "data_fundacao" => "2010-05-04"
+    },
+    "provenance" => %{},
+    "screening" => %{"matches" => [], "sources" => [], "unavailable" => []},
+    "sources" => [],
+    "cost" => %{
+      "bureau_price_cents" => 0,
+      "bureau_charged_cents" => 0,
+      "token_source" => "sandbox",
+      "credits" => 0
+    },
+    "created_at" => "2027-01-15T08:00:00Z"
+  }
+
+  @inconclusive_lookup %{
+    "id" => "lkp_3",
+    "object" => "lookup",
+    "kind" => "person",
+    "document" => "***.000.001-**",
+    "livemode" => true,
+    "environment" => "live",
+    "purpose" => "onboarding",
+    "legal_basis" => "lgpd.art7.v",
+    "status" => "inconclusive",
+    "reasons" => ["daily_limit_reached"],
+    "rule_version" => "lookup.status.br.v1",
+    "summary" => nil,
+    "provenance" => %{},
+    "screening" => %{"matches" => [], "sources" => [], "unavailable" => []},
+    "sources" => [],
+    "cost" => %{"bureau_price_cents" => 0, "bureau_charged_cents" => 0, "credits" => 0},
+    "created_at" => "2027-01-15T08:00:00Z"
+  }
+
   # A client whose transport sends each request to the test and answers what
   # `answer` says.
   defp client(answer) do
@@ -209,6 +306,104 @@ defmodule KuaaTest do
 
     assert_received {:request, seen}
     assert {seen.method, seen.url.query} == {"DELETE", "tag=prioridade&tag=revisar"}
+  end
+
+  test "a person lookup sends the CPF as text and answers the summary" do
+    kuaa = client(fn _request -> {201, %{"data" => @person_lookup}, []} end)
+
+    assert {:ok,
+            %Kuaa.Lookup{
+              status: "regular",
+              summary: %Kuaa.LookupSummary{
+                valid: true,
+                sanctioned: false,
+                name: "PESSOA SINTETICA",
+                adult: true,
+                alive: true
+              },
+              cost: %Kuaa.LookupCost{credits: 1},
+              person: %Kuaa.LookupPerson{pep: false}
+            }} =
+             Kuaa.Lookups.person(kuaa, [cpf: "000.000.001-91", purpose: "onboarding"],
+               idempotency_key: "signup-1"
+             )
+
+    assert_received {:request, seen}
+    assert {seen.method, seen.url.path} == {"POST", "/v1/lookups/person"}
+    assert seen.headers["Idempotency-Key"] == "signup-1"
+    assert JSON.decode!(seen.body) == %{"cpf" => "000.000.001-91", "purpose" => "onboarding"}
+    assert Kuaa.last_response().status == 201
+  end
+
+  test "a business lookup and an inconclusive read back" do
+    kuaa =
+      client(fn
+        %{method: "GET"} -> {200, %{"data" => @inconclusive_lookup}, []}
+        _request -> {201, %{"data" => @business_lookup}, []}
+      end)
+
+    assert {:ok,
+            %Kuaa.Lookup{
+              status: "irregular",
+              reasons: ["cnpj_unfit", "sanctions_confirmed"],
+              summary: %Kuaa.LookupSummary{
+                valid: false,
+                sanctioned: true,
+                active: false,
+                opened_at: "2010-05-04"
+              },
+              company: %Kuaa.LookupCompany{situacao_cadastral: "INAPTA"}
+            }} =
+             Kuaa.Lookups.business(kuaa,
+               cnpj: "SA.NDB.OX0/0001-25",
+               purpose: "onboarding",
+               product: "plus"
+             )
+
+    assert_received {:request, business}
+    assert business.url.path == "/v1/lookups/business"
+
+    assert JSON.decode!(business.body) == %{
+             "cnpj" => "SA.NDB.OX0/0001-25",
+             "purpose" => "onboarding",
+             "product" => "plus"
+           }
+
+    # An inconclusive lookup is an answer, not an error: the sign-up is not blocked.
+    assert {:ok,
+            %Kuaa.Lookup{
+              status: "inconclusive",
+              reasons: ["daily_limit_reached"],
+              summary: nil,
+              cost: %Kuaa.LookupCost{credits: 0}
+            }} = Kuaa.Lookups.get(kuaa, "lkp_3")
+
+    assert_received {:request, read}
+    assert read.url.path == "/v1/lookups/lkp_3"
+  end
+
+  test "a lookup refusal is a typed error" do
+    kuaa =
+      client(fn
+        %{url: %URI{path: "/v1/lookups/lkp_401"}} ->
+          {401, %{"error" => %{"code" => "unauthenticated", "message" => "refused"}}, []}
+
+        %{url: %URI{path: "/v1/lookups/lkp_402"}} ->
+          {402, %{"error" => %{"code" => "payment_required", "message" => "refused"}}, []}
+
+        _request ->
+          {429, %{"error" => %{"code" => "rate_limited", "message" => "refused"}},
+           [{"retry-after", "30"}]}
+      end)
+
+    assert {:error, %Kuaa.Error{status: 401, code: "unauthenticated"}} =
+             Kuaa.Lookups.get(kuaa, "lkp_401")
+
+    assert {:error, %Kuaa.Error{status: 402, code: "payment_required"}} =
+             Kuaa.Lookups.get(kuaa, "lkp_402")
+
+    assert {:error, %Kuaa.Error{status: 429, code: "rate_limited", retry_after: 30}} =
+             Kuaa.Lookups.get(kuaa, "lkp_429")
   end
 
   # The vectors are generated once, in Go, by sdk/generator, and every SDK

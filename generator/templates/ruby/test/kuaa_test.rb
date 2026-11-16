@@ -34,6 +34,36 @@ class KuaaTest < Minitest::Test
     "relationships" => [], "created_at" => "2027-01-15T08:00:00Z", "updated_at" => "2027-01-15T08:00:00Z"
   }.freeze
 
+  PERSON_LOOKUP = {
+    "id" => "lkp_1", "object" => "lookup", "kind" => "person", "document" => "***.000.001-**", "livemode" => true, "environment" => "live",
+    "purpose" => "onboarding", "legal_basis" => "lgpd.art7.v", "status" => "regular", "reasons" => [], "rule_version" => "lookup.status.br.v1",
+    "summary" => { "name" => "PESSOA SINTETICA", "birth_date" => "1990-01-01", "adult" => true, "alive" => true, "sanctioned" => false, "valid" => true },
+    "person" => { "full_name" => "PESSOA SINTETICA", "birth_date" => "1990-01-01", "situacao_cadastral" => "REGULAR", "deceased" => false, "pep" => false },
+    "provenance" => {}, "screening" => { "matches" => [], "sources" => [], "unavailable" => [] },
+    "sources" => [{ "source" => "directd:CadastroPessoaFisicaPlus", "outcome" => "found", "cached" => false }],
+    "cost" => { "bureau_price_cents" => 36, "bureau_charged_cents" => 36, "token_source" => "platform", "credits" => 1 },
+    "created_at" => "2027-01-15T08:00:00Z"
+  }.freeze
+
+  BUSINESS_LOOKUP = {
+    "id" => "lkp_2", "object" => "lookup", "kind" => "business", "document" => "**.***.***/0001-25", "livemode" => false, "environment" => "sandbox",
+    "purpose" => "onboarding", "legal_basis" => "lgpd.art7.v", "status" => "irregular", "reasons" => %w[cnpj_unfit sanctions_confirmed],
+    "rule_version" => "lookup.status.br.v1",
+    "summary" => { "name" => "EMPRESA SINTETICA LTDA", "opened_at" => "2010-05-04", "active" => false, "sanctioned" => true, "valid" => false },
+    "company" => { "razao_social" => "EMPRESA SINTETICA LTDA", "situacao_cadastral" => "INAPTA", "data_fundacao" => "2010-05-04" },
+    "provenance" => {}, "screening" => { "matches" => [], "sources" => [], "unavailable" => [] }, "sources" => [],
+    "cost" => { "bureau_price_cents" => 0, "bureau_charged_cents" => 0, "token_source" => "sandbox", "credits" => 0 },
+    "created_at" => "2027-01-15T08:00:00Z"
+  }.freeze
+
+  INCONCLUSIVE_LOOKUP = {
+    "id" => "lkp_3", "object" => "lookup", "kind" => "person", "document" => "***.000.001-**", "livemode" => true, "environment" => "live",
+    "purpose" => "onboarding", "legal_basis" => "lgpd.art7.v", "status" => "inconclusive", "reasons" => ["daily_limit_reached"],
+    "rule_version" => "lookup.status.br.v1", "summary" => nil, "provenance" => {},
+    "screening" => { "matches" => [], "sources" => [], "unavailable" => [] }, "sources" => [],
+    "cost" => { "bureau_price_cents" => 0, "bureau_charged_cents" => 0, "credits" => 0 }, "created_at" => "2027-01-15T08:00:00Z"
+  }.freeze
+
   def client(&answer)
     recorder = Recorder.new(&answer)
     [Kuaa::Client.new("kuaa_test_abc_secret", base_url: "http://kuaa.test/", transport: recorder), recorder]
@@ -130,6 +160,46 @@ class KuaaTest < Minitest::Test
 
   # The vectors are generated once, in Go, by sdk/generator, and every SDK
   # checks its verification against them.
+  def test_a_person_lookup_sends_the_cpf_as_text_and_answers_the_summary
+    kuaa, recorder = client { [201, { "data" => PERSON_LOOKUP }, {}] }
+    got = kuaa.lookups.person({ cpf: "000.000.001-91", purpose: "onboarding" }, idempotency_key: "signup-1")
+    seen = recorder.seen.first
+    assert_equal ["POST", "/v1/lookups/person", "signup-1"], [seen[:method], seen[:url].path, seen[:headers]["Idempotency-Key"]]
+    assert_equal({ "cpf" => "000.000.001-91", "purpose" => "onboarding" }, JSON.parse(seen[:body]))
+    assert_equal "regular", got.status
+    summary = got.summary
+    assert_equal [true, false, "PESSOA SINTETICA", true, true], [summary.valid, summary.sanctioned, summary.name, summary.adult, summary.alive]
+    assert_equal [1, false], [got.cost.credits, got.person.pep]
+    assert_equal 201, kuaa.last_response.status
+  end
+
+  def test_a_business_lookup_and_an_inconclusive_read_back
+    kuaa, recorder = client { |request| request[:method] == "GET" ? [200, { "data" => INCONCLUSIVE_LOOKUP }, {}] : [201, { "data" => BUSINESS_LOOKUP }, {}] }
+    company = kuaa.lookups.business({ cnpj: "SA.NDB.OX0/0001-25", purpose: "onboarding", product: "plus" })
+    assert_equal "/v1/lookups/business", recorder.seen[0][:url].path
+    assert_equal({ "cnpj" => "SA.NDB.OX0/0001-25", "purpose" => "onboarding", "product" => "plus" }, JSON.parse(recorder.seen[0][:body]))
+    assert_equal ["irregular", %w[cnpj_unfit sanctions_confirmed]], [company.status, company.reasons]
+    summary = company.summary
+    assert_equal [false, true, false, "2010-05-04"], [summary.valid, summary.sanctioned, summary.active, summary.opened_at]
+    assert_equal "INAPTA", company.company.situacao_cadastral
+    # An inconclusive lookup is an answer, not an error: the sign-up is not blocked.
+    again = kuaa.lookups.get("lkp_3")
+    assert_equal "/v1/lookups/lkp_3", recorder.seen[1][:url].path
+    assert_equal ["inconclusive", ["daily_limit_reached"], nil, 0], [again.status, again.reasons, again.summary, again.cost.credits]
+  end
+
+  def test_a_lookup_refusal_is_a_typed_error
+    refusals = { "lkp_401" => [401, "unauthenticated", {}], "lkp_402" => [402, "payment_required", {}], "lkp_429" => [429, "rate_limited", { "retry-after" => "30" }] }
+    kuaa, = client do |request|
+      status, code, extra = refusals.fetch(request[:url].path.split("/").last)
+      [status, { "error" => { "code" => code, "message" => "refused" } }, extra]
+    end
+    refusals.each do |id, (status, code, extra)|
+      refused = assert_raises(Kuaa::Error) { kuaa.lookups.get(id) }
+      assert_equal [status, code, extra.empty? ? nil : 30], [refused.status, refused.code, refused.retry_after]
+    end
+  end
+
   def test_the_webhook_vectors
     vectors = JSON.parse(File.read(File.join(__dir__, "webhook-vectors.json"), encoding: "UTF-8"))
     assert_equal Kuaa::WEBHOOK_TOLERANCE_SECONDS, vectors["tolerance_seconds"]

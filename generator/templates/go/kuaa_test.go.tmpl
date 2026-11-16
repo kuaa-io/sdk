@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -166,6 +167,106 @@ func TestAListQueryRepeatsItsName(t *testing.T) {
 	got, err := client.CaseTags.Delete(context.Background(), "case_1", &CaseTagsDeleteParams{Tag: []string{"prioridade", "revisar"}})
 	if err != nil || got.CaseID != "case_1" {
 		t.Fatalf("tags %+v, %v", got, err)
+	}
+}
+
+const personLookupJSON = `{"id":"lkp_1","object":"lookup","kind":"person","document":"***.000.001-**","livemode":true,"environment":"live",` +
+	`"purpose":"onboarding","legal_basis":"lgpd.art7.v","status":"regular","reasons":[],"rule_version":"lookup.status.br.v1",` +
+	`"summary":{"name":"PESSOA SINTETICA","birth_date":"1990-01-01","adult":true,"alive":true,"sanctioned":false,"valid":true},` +
+	`"person":{"full_name":"PESSOA SINTETICA","birth_date":"1990-01-01","situacao_cadastral":"REGULAR","deceased":false,"pep":false},` +
+	`"provenance":{},"screening":{"matches":[],"sources":[],"unavailable":[]},` +
+	`"sources":[{"source":"directd:CadastroPessoaFisicaPlus","outcome":"found","cached":false}],` +
+	`"cost":{"bureau_price_cents":36,"bureau_charged_cents":36,"token_source":"platform","credits":1},"created_at":"2027-01-15T08:00:00Z"}`
+
+const businessLookupJSON = `{"id":"lkp_2","object":"lookup","kind":"business","document":"**.***.***/0001-25","livemode":false,"environment":"sandbox",` +
+	`"purpose":"onboarding","legal_basis":"lgpd.art7.v","status":"irregular","reasons":["cnpj_unfit","sanctions_confirmed"],"rule_version":"lookup.status.br.v1",` +
+	`"summary":{"name":"EMPRESA SINTETICA LTDA","opened_at":"2010-05-04","active":false,"sanctioned":true,"valid":false},` +
+	`"company":{"razao_social":"EMPRESA SINTETICA LTDA","situacao_cadastral":"INAPTA","data_fundacao":"2010-05-04"},` +
+	`"provenance":{},"screening":{"matches":[],"sources":[],"unavailable":[]},"sources":[],` +
+	`"cost":{"bureau_price_cents":0,"bureau_charged_cents":0,"token_source":"sandbox","credits":0},"created_at":"2027-01-15T08:00:00Z"}`
+
+const inconclusiveLookupJSON = `{"id":"lkp_3","object":"lookup","kind":"person","document":"***.000.001-**","livemode":true,"environment":"live",` +
+	`"purpose":"onboarding","legal_basis":"lgpd.art7.v","status":"inconclusive","reasons":["daily_limit_reached"],"rule_version":"lookup.status.br.v1",` +
+	`"summary":null,"provenance":{},"screening":{"matches":[],"sources":[],"unavailable":[]},"sources":[],` +
+	`"cost":{"bureau_price_cents":0,"bureau_charged_cents":0,"credits":0},"created_at":"2027-01-15T08:00:00Z"}`
+
+func TestAPersonLookupSendsTheCPFAsTextAndAnswersTheSummary(t *testing.T) {
+	client := server(t, func(w http.ResponseWriter, r *http.Request) {
+		var body map[string]any
+		_ = json.NewDecoder(r.Body).Decode(&body)
+		if r.Method != http.MethodPost || r.URL.Path != "/v1/lookups/person" || r.Header.Get("Idempotency-Key") != "signup-1" ||
+			len(body) != 2 || body["cpf"] != "000.000.001-91" || body["purpose"] != "onboarding" {
+			t.Errorf("request %s %s %q %v", r.Method, r.URL.Path, r.Header.Get("Idempotency-Key"), body)
+		}
+		w.WriteHeader(http.StatusCreated)
+		fmt.Fprint(w, `{"data":`+personLookupJSON+`}`)
+	})
+	got, err := client.Lookups.Person(context.Background(), PersonLookupRequest{Cpf: "000.000.001-91", Purpose: "onboarding"}, WithIdempotencyKey("signup-1"))
+	if err != nil || got.Status != "regular" || got.Summary == nil || !got.Summary.Valid || got.Summary.Sanctioned ||
+		got.Summary.Name == nil || *got.Summary.Name != "PESSOA SINTETICA" || got.Summary.Adult == nil || !*got.Summary.Adult ||
+		got.Summary.Alive == nil || !*got.Summary.Alive || got.Cost.Credits != 1 || got.Person == nil || got.Person.Pep {
+		t.Fatalf("lookup %+v, %v", got, err)
+	}
+	if last := client.LastResponse(); last.StatusCode != 201 {
+		t.Fatalf("last response %+v", last)
+	}
+}
+
+func TestABusinessLookupAndAnInconclusiveReadBack(t *testing.T) {
+	client := server(t, func(w http.ResponseWriter, r *http.Request) {
+		if r.Method == http.MethodGet {
+			if r.URL.Path != "/v1/lookups/lkp_3" {
+				t.Errorf("request %s %s", r.Method, r.URL.Path)
+			}
+			fmt.Fprint(w, `{"data":`+inconclusiveLookupJSON+`}`)
+			return
+		}
+		var body map[string]any
+		_ = json.NewDecoder(r.Body).Decode(&body)
+		if r.URL.Path != "/v1/lookups/business" || body["cnpj"] != "SA.NDB.OX0/0001-25" || body["purpose"] != "onboarding" || body["product"] != "plus" {
+			t.Errorf("request %s %s %v", r.Method, r.URL.Path, body)
+		}
+		w.WriteHeader(http.StatusCreated)
+		fmt.Fprint(w, `{"data":`+businessLookupJSON+`}`)
+	})
+	company, err := client.Lookups.Business(context.Background(), BusinessLookupRequest{Cnpj: "SA.NDB.OX0/0001-25", Purpose: "onboarding", Product: Ptr("plus")})
+	if err != nil || company.Status != "irregular" || company.Reasons[1] != "sanctions_confirmed" ||
+		company.Summary == nil || company.Summary.Valid || !company.Summary.Sanctioned || company.Summary.Active == nil || *company.Summary.Active ||
+		company.Summary.OpenedAt == nil || *company.Summary.OpenedAt != "2010-05-04" || company.Company == nil || *company.Company.SituacaoCadastral != "INAPTA" {
+		t.Fatalf("business lookup %+v, %v", company, err)
+	}
+	// An inconclusive lookup is an answer, not an error: the sign-up is not blocked.
+	again, err := client.Lookups.Get(context.Background(), "lkp_3")
+	if err != nil || again.Status != "inconclusive" || again.Reasons[0] != "daily_limit_reached" || again.Summary != nil || again.Cost.Credits != 0 {
+		t.Fatalf("inconclusive lookup %+v, %v", again, err)
+	}
+}
+
+func TestALookupRefusalIsATypedError(t *testing.T) {
+	refusals := map[string][3]string{
+		"/v1/lookups/lkp_401": {"401", "unauthenticated", ""},
+		"/v1/lookups/lkp_402": {"402", "payment_required", ""},
+		"/v1/lookups/lkp_429": {"429", "rate_limited", "30"},
+	}
+	client := server(t, func(w http.ResponseWriter, r *http.Request) {
+		refusal := refusals[r.URL.Path]
+		status, _ := strconv.Atoi(refusal[0])
+		w.Header().Set("Content-Type", "application/json")
+		if refusal[2] != "" {
+			w.Header().Set("Retry-After", refusal[2])
+		}
+		w.WriteHeader(status)
+		fmt.Fprintf(w, `{"error":{"code":%q,"message":"refused"}}`, refusal[1])
+	})
+	for path, want := range refusals {
+		_, err := client.Lookups.Get(context.Background(), strings.TrimPrefix(path, "/v1/lookups/"))
+		var refused *Error
+		if !errors.As(err, &refused) || strconv.Itoa(refused.StatusCode) != want[0] || refused.Code != want[1] {
+			t.Fatalf("%s: error %#v", path, err)
+		}
+		if want[2] != "" && refused.RetryAfter != 30*time.Second {
+			t.Errorf("%s: retry after %v", path, refused.RetryAfter)
+		}
 	}
 }
 

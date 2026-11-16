@@ -13,6 +13,33 @@ CASE = {
 }
 
 
+PERSON_LOOKUP = {
+    "id": "lkp_1", "object": "lookup", "kind": "person", "document": "***.000.001-**", "livemode": True, "environment": "live", "purpose": "onboarding",
+    "legal_basis": "lgpd.art7.v", "status": "regular", "reasons": [], "rule_version": "lookup.status.br.v1",
+    "summary": {"name": "PESSOA SINTETICA", "birth_date": "1990-01-01", "adult": True, "alive": True, "sanctioned": False, "valid": True},
+    "person": {"full_name": "PESSOA SINTETICA", "birth_date": "1990-01-01", "situacao_cadastral": "REGULAR", "deceased": False, "pep": False},
+    "provenance": {}, "screening": {"matches": [], "sources": [], "unavailable": []},
+    "sources": [{"source": "directd:CadastroPessoaFisicaPlus", "outcome": "found", "cached": False}],
+    "cost": {"bureau_price_cents": 36, "bureau_charged_cents": 36, "token_source": "platform", "credits": 1}, "created_at": "2027-01-15T08:00:00Z",
+}
+
+BUSINESS_LOOKUP = {
+    "id": "lkp_2", "object": "lookup", "kind": "business", "document": "**.***.***/0001-25", "livemode": False, "environment": "sandbox", "purpose": "onboarding",
+    "legal_basis": "lgpd.art7.v", "status": "irregular", "reasons": ["cnpj_unfit", "sanctions_confirmed"], "rule_version": "lookup.status.br.v1",
+    "summary": {"name": "EMPRESA SINTETICA LTDA", "opened_at": "2010-05-04", "active": False, "sanctioned": True, "valid": False},
+    "company": {"razao_social": "EMPRESA SINTETICA LTDA", "situacao_cadastral": "INAPTA", "data_fundacao": "2010-05-04"},
+    "provenance": {}, "screening": {"matches": [], "sources": [], "unavailable": []}, "sources": [],
+    "cost": {"bureau_price_cents": 0, "bureau_charged_cents": 0, "token_source": "sandbox", "credits": 0}, "created_at": "2027-01-15T08:00:00Z",
+}
+
+INCONCLUSIVE_LOOKUP = {
+    "id": "lkp_3", "object": "lookup", "kind": "person", "document": "***.000.001-**", "livemode": True, "environment": "live", "purpose": "onboarding",
+    "legal_basis": "lgpd.art7.v", "status": "inconclusive", "reasons": ["daily_limit_reached"], "rule_version": "lookup.status.br.v1", "summary": None,
+    "provenance": {}, "screening": {"matches": [], "sources": [], "unavailable": []}, "sources": [],
+    "cost": {"bureau_price_cents": 0, "bureau_charged_cents": 0, "credits": 0}, "created_at": "2027-01-15T08:00:00Z",
+}
+
+
 def summary(identifier):
     return {
         "id": identifier, "external_reference": f"ref-{identifier}", "kind": "KYC", "status": "open", "status_market": "PROCESSING",
@@ -125,6 +152,46 @@ class KuaaTest(unittest.TestCase):
         got = kuaa.case_tags.delete("case_1", tag=["prioridade", "revisar"])
         self.assertEqual(got.case_id, "case_1")
         self.assertEqual((recorder.seen[0]["method"], recorder.seen[0]["url"].query), ("DELETE", "tag=prioridade&tag=revisar"))
+
+    def test_a_person_lookup_sends_the_cpf_as_text_and_answers_the_summary(self):
+        kuaa, recorder = client(lambda request: (201, {"data": PERSON_LOOKUP}, {}))
+        got = kuaa.lookups.person({"cpf": "000.000.001-91", "purpose": "onboarding"}, idempotency_key="signup-1")
+        seen = recorder.seen[0]
+        self.assertEqual((seen["method"], seen["url"].path, seen["headers"]["Idempotency-Key"]), ("POST", "/v1/lookups/person", "signup-1"))
+        self.assertEqual(json.loads(seen["body"]), {"cpf": "000.000.001-91", "purpose": "onboarding"})
+        self.assertEqual(got.status, "regular")
+        assert got.summary is not None and got.person is not None
+        self.assertEqual((got.summary.valid, got.summary.sanctioned, got.summary.name, got.summary.adult, got.summary.alive), (True, False, "PESSOA SINTETICA", True, True))
+        self.assertEqual((got.cost.credits, got.person.pep), (1, False))
+        self.assertTrue(kuaa.last_response and kuaa.last_response.status == 201)
+
+    def test_a_business_lookup_and_an_inconclusive_read_back(self):
+        kuaa, recorder = client(lambda request: (200, {"data": INCONCLUSIVE_LOOKUP}, {}) if request["method"] == "GET" else (201, {"data": BUSINESS_LOOKUP}, {}))
+        company = kuaa.lookups.business({"cnpj": "SA.NDB.OX0/0001-25", "purpose": "onboarding", "product": "plus"})
+        self.assertEqual(recorder.seen[0]["url"].path, "/v1/lookups/business")
+        self.assertEqual(json.loads(recorder.seen[0]["body"]), {"cnpj": "SA.NDB.OX0/0001-25", "purpose": "onboarding", "product": "plus"})
+        self.assertEqual((company.status, company.reasons), ("irregular", ["cnpj_unfit", "sanctions_confirmed"]))
+        assert company.summary is not None and company.company is not None
+        self.assertEqual((company.summary.valid, company.summary.sanctioned, company.summary.active, company.summary.opened_at), (False, True, False, "2010-05-04"))
+        self.assertEqual(company.company.situacao_cadastral, "INAPTA")
+        # An inconclusive lookup is an answer, not an error: the sign-up is not blocked.
+        again = kuaa.lookups.get("lkp_3")
+        self.assertEqual(recorder.seen[1]["url"].path, "/v1/lookups/lkp_3")
+        self.assertEqual((again.status, again.reasons, again.summary, again.cost.credits), ("inconclusive", ["daily_limit_reached"], None, 0))
+
+    def test_a_lookup_refusal_is_a_typed_error(self):
+        refusals = {"lkp_401": (401, "unauthenticated", {}), "lkp_402": (402, "payment_required", {}), "lkp_429": (429, "rate_limited", {"retry-after": "30"})}
+
+        def answer(request):
+            status, code, extra = refusals[request["url"].path.rsplit("/", 1)[1]]
+            return status, {"error": {"code": code, "message": "refused"}}, extra
+
+        kuaa, _ = client(answer)
+        for identifier, (status, code, extra) in refusals.items():
+            with self.assertRaises(KuaaError) as refused:
+                kuaa.lookups.get(identifier)
+            self.assertEqual((refused.exception.status, refused.exception.code), (status, code))
+            self.assertEqual(refused.exception.retry_after, 30 if extra else None)
 
     def test_the_webhook_vectors(self):
         """The vectors are generated once, in Go, by sdk/generator, and every SDK checks its verification against them."""

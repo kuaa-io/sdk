@@ -152,6 +152,92 @@ interface Vector {
   event?: { id: string; type: string; source: string; subject: string; case_id: string; status: string; environment: string; livemode: boolean };
 }
 
+const personLookup = {
+  id: "lkp_1", object: "lookup", kind: "person", document: "***.000.001-**", livemode: true, environment: "live", purpose: "onboarding",
+  legal_basis: "lgpd.art7.v", status: "regular", reasons: [], rule_version: "lookup.status.br.v1",
+  summary: { name: "PESSOA SINTETICA", birth_date: "1990-01-01", adult: true, alive: true, sanctioned: false, valid: true },
+  person: { full_name: "PESSOA SINTETICA", birth_date: "1990-01-01", situacao_cadastral: "REGULAR", deceased: false, pep: false },
+  provenance: {}, screening: { matches: [], sources: [], unavailable: [] },
+  sources: [{ source: "directd:CadastroPessoaFisicaPlus", outcome: "found", cached: false }],
+  cost: { bureau_price_cents: 36, bureau_charged_cents: 36, token_source: "platform", credits: 1 }, created_at: "2027-01-15T08:00:00Z",
+};
+
+const businessLookup = {
+  id: "lkp_2", object: "lookup", kind: "business", document: "**.***.***/0001-25", livemode: false, environment: "sandbox", purpose: "onboarding",
+  legal_basis: "lgpd.art7.v", status: "irregular", reasons: ["cnpj_unfit", "sanctions_confirmed"], rule_version: "lookup.status.br.v1",
+  summary: { name: "EMPRESA SINTETICA LTDA", opened_at: "2010-05-04", active: false, sanctioned: true, valid: false },
+  company: { razao_social: "EMPRESA SINTETICA LTDA", situacao_cadastral: "INAPTA", data_fundacao: "2010-05-04" },
+  provenance: {}, screening: { matches: [], sources: [], unavailable: [] }, sources: [],
+  cost: { bureau_price_cents: 0, bureau_charged_cents: 0, token_source: "sandbox", credits: 0 }, created_at: "2027-01-15T08:00:00Z",
+};
+
+const inconclusiveLookup = {
+  id: "lkp_3", object: "lookup", kind: "person", document: "***.000.001-**", livemode: true, environment: "live", purpose: "onboarding",
+  legal_basis: "lgpd.art7.v", status: "inconclusive", reasons: ["daily_limit_reached"], rule_version: "lookup.status.br.v1", summary: null,
+  provenance: {}, screening: { matches: [], sources: [], unavailable: [] }, sources: [],
+  cost: { bureau_price_cents: 0, bureau_charged_cents: 0, credits: 0 }, created_at: "2027-01-15T08:00:00Z",
+};
+
+test("a person lookup sends the CPF as text and answers the summary", async () => {
+  const { kuaa, seen } = client(() => json(201, { data: personLookup }));
+  const got = await kuaa.lookups.person({ cpf: "000.000.001-91", purpose: "onboarding" }, { idempotencyKey: "signup-1" });
+  assert.equal(seen[0]?.method, "POST");
+  assert.equal(seen[0]?.url.pathname, "/v1/lookups/person");
+  assert.equal(seen[0]?.headers.get("idempotency-key"), "signup-1");
+  assert.deepEqual(JSON.parse(String(seen[0]?.body)), { cpf: "000.000.001-91", purpose: "onboarding" });
+  assert.equal(got.status, "regular");
+  assert.equal(got.summary?.valid, true);
+  assert.equal(got.summary?.sanctioned, false);
+  assert.equal(got.summary?.name, "PESSOA SINTETICA");
+  assert.equal(got.summary?.adult, true);
+  assert.equal(got.summary?.alive, true);
+  assert.equal(got.cost.credits, 1);
+  assert.equal(got.person?.pep, false);
+  assert.equal(kuaa.lastResponse?.status, 201);
+});
+
+test("a business lookup and an inconclusive read back", async () => {
+  const { kuaa, seen } = client(({ method }) => (method === "GET" ? json(200, { data: inconclusiveLookup }) : json(201, { data: businessLookup })));
+  const company = await kuaa.lookups.business({ cnpj: "SA.NDB.OX0/0001-25", purpose: "onboarding", product: "plus" });
+  assert.equal(seen[0]?.url.pathname, "/v1/lookups/business");
+  assert.deepEqual(JSON.parse(String(seen[0]?.body)), { cnpj: "SA.NDB.OX0/0001-25", purpose: "onboarding", product: "plus" });
+  assert.equal(company.status, "irregular");
+  assert.deepEqual(company.reasons, ["cnpj_unfit", "sanctions_confirmed"]);
+  assert.equal(company.summary?.valid, false);
+  assert.equal(company.summary?.sanctioned, true);
+  assert.equal(company.summary?.active, false);
+  assert.equal(company.summary?.opened_at, "2010-05-04");
+  assert.equal(company.company?.situacao_cadastral, "INAPTA");
+  // An inconclusive lookup is an answer, not an error: the sign-up is not blocked.
+  const again = await kuaa.lookups.get("lkp_3");
+  assert.equal(seen[1]?.url.pathname, "/v1/lookups/lkp_3");
+  assert.equal(again.status, "inconclusive");
+  assert.deepEqual(again.reasons, ["daily_limit_reached"]);
+  assert.equal(again.summary, null);
+  assert.equal(again.cost.credits, 0);
+});
+
+test("a lookup refusal is a typed error", async () => {
+  const refusals: Record<string, [number, string, string?]> = {
+    lkp_401: [401, "unauthenticated"],
+    lkp_402: [402, "payment_required"],
+    lkp_429: [429, "rate_limited", "30"],
+  };
+  const { kuaa } = client(({ url }) => {
+    const [status, code, retry] = refusals[url.pathname.split("/").pop() ?? ""] ?? [500, "x"];
+    return json(status, { error: { code, message: "refused" } }, retry ? { "Retry-After": retry } : {});
+  });
+  for (const [id, [status, code, retry]] of Object.entries(refusals)) {
+    await assert.rejects(kuaa.lookups.get(id), (error: unknown) => {
+      assert.ok(error instanceof KuaaError);
+      assert.equal(error.status, status);
+      assert.equal(error.code, code);
+      assert.equal(error.retryAfter, retry === undefined ? undefined : Number(retry));
+      return true;
+    });
+  }
+});
+
 // The vectors are generated once, in Go, by sdk/generator, and every SDK
 // checks its verification against them.
 test("the webhook vectors", async () => {

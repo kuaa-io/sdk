@@ -27,6 +27,30 @@ class KuaaTest {
             + "\"parties\":[{\"id\":\"party_1\",\"kind\":\"PERSON\",\"primary\":true,\"identity_id\":null,\"cpf\":\"12345678909\"}],"
             + "\"relationships\":[],\"created_at\":\"2027-01-15T08:00:00Z\",\"updated_at\":\"2027-01-15T08:00:00Z\"}";
 
+    private static String q(String singleQuoted) {
+        return singleQuoted.replace('\'', '"');
+    }
+
+    private static final String PERSON_LOOKUP = q("{'id':'lkp_1','object':'lookup','kind':'person','document':'***.000.001-**','livemode':true,'environment':'live',"
+            + "'purpose':'onboarding','legal_basis':'lgpd.art7.v','status':'regular','reasons':[],'rule_version':'lookup.status.br.v1',"
+            + "'summary':{'name':'PESSOA SINTETICA','birth_date':'1990-01-01','adult':true,'alive':true,'sanctioned':false,'valid':true},"
+            + "'person':{'full_name':'PESSOA SINTETICA','birth_date':'1990-01-01','situacao_cadastral':'REGULAR','deceased':false,'pep':false},"
+            + "'provenance':{},'screening':{'matches':[],'sources':[],'unavailable':[]},"
+            + "'sources':[{'source':'directd:CadastroPessoaFisicaPlus','outcome':'found','cached':false}],"
+            + "'cost':{'bureau_price_cents':36,'bureau_charged_cents':36,'token_source':'platform','credits':1},'created_at':'2027-01-15T08:00:00Z'}");
+
+    private static final String BUSINESS_LOOKUP = q("{'id':'lkp_2','object':'lookup','kind':'business','document':'**.***.***/0001-25','livemode':false,'environment':'sandbox',"
+            + "'purpose':'onboarding','legal_basis':'lgpd.art7.v','status':'irregular','reasons':['cnpj_unfit','sanctions_confirmed'],'rule_version':'lookup.status.br.v1',"
+            + "'summary':{'name':'EMPRESA SINTETICA LTDA','opened_at':'2010-05-04','active':false,'sanctioned':true,'valid':false},"
+            + "'company':{'razao_social':'EMPRESA SINTETICA LTDA','situacao_cadastral':'INAPTA','data_fundacao':'2010-05-04'},"
+            + "'provenance':{},'screening':{'matches':[],'sources':[],'unavailable':[]},'sources':[],"
+            + "'cost':{'bureau_price_cents':0,'bureau_charged_cents':0,'token_source':'sandbox','credits':0},'created_at':'2027-01-15T08:00:00Z'}");
+
+    private static final String INCONCLUSIVE_LOOKUP = q("{'id':'lkp_3','object':'lookup','kind':'person','document':'***.000.001-**','livemode':true,'environment':'live',"
+            + "'purpose':'onboarding','legal_basis':'lgpd.art7.v','status':'inconclusive','reasons':['daily_limit_reached'],'rule_version':'lookup.status.br.v1',"
+            + "'summary':null,'provenance':{},'screening':{'matches':[],'sources':[],'unavailable':[]},'sources':[],"
+            + "'cost':{'bureau_price_cents':0,'bureau_charged_cents':0,'credits':0},'created_at':'2027-01-15T08:00:00Z'}");
+
     private static String summary(String id) {
         return "{\"id\":\"" + id + "\",\"external_reference\":\"ref-" + id + "\",\"kind\":\"KYC\",\"status\":\"open\","
                 + "\"status_market\":\"PROCESSING\",\"livemode\":false,\"current_state\":\"start\",\"workflow_definition_id\":null,"
@@ -189,6 +213,83 @@ class KuaaTest {
         assertEquals("case_1", got.getCaseId());
         assertEquals("DELETE", recorder.seen.get(0).getMethod());
         assertEquals("http://kuaa.test/v1/cases/case_1/tags?tag=prioridade&tag=revisar", recorder.seen.get(0).getUrl());
+    }
+
+    @Test
+    void aPersonLookupSendsTheCpfAsTextAndAnswersTheSummary() {
+        Recorder recorder = new Recorder(request -> json(201, "{\"data\":" + PERSON_LOOKUP + "}"));
+        Kuaa kuaa = client(recorder);
+        Lookup got = kuaa.lookups().person(PersonLookupRequest.builder().cpf("000.000.001-91").purpose(PersonLookupRequest.PURPOSE_ONBOARDING).build(),
+                RequestOptions.builder().idempotencyKey("signup-1").build());
+        Transport.Request seen = recorder.seen.get(0);
+        assertEquals("POST", seen.getMethod());
+        assertEquals("http://kuaa.test/v1/lookups/person", seen.getUrl());
+        assertEquals("signup-1", seen.getHeaders().get("Idempotency-Key"));
+        assertEquals(q("{'cpf':'000.000.001-91','purpose':'onboarding'}"), new String(seen.getBody(), StandardCharsets.UTF_8));
+        assertEquals("regular", got.getStatus());
+        LookupSummary summary = got.getSummary();
+        assertNotNull(summary);
+        assertTrue(summary.getValid());
+        assertFalse(summary.getSanctioned());
+        assertEquals("PESSOA SINTETICA", summary.getName());
+        assertEquals(Boolean.TRUE, summary.getAdult());
+        assertEquals(Boolean.TRUE, summary.getAlive());
+        assertEquals(1, got.getCost().getCredits());
+        assertFalse(got.getPerson().getPep());
+        assertEquals(201, kuaa.getLastResponse().getStatus());
+    }
+
+    @Test
+    void aBusinessLookupAndAnInconclusiveReadBack() {
+        Recorder recorder = new Recorder(request -> "GET".equals(request.getMethod())
+                ? json(200, "{\"data\":" + INCONCLUSIVE_LOOKUP + "}")
+                : json(201, "{\"data\":" + BUSINESS_LOOKUP + "}"));
+        Kuaa kuaa = client(recorder);
+        Lookup company = kuaa.lookups().business(BusinessLookupRequest.builder().cnpj("SA.NDB.OX0/0001-25").purpose("onboarding").product("plus").build());
+        assertEquals("http://kuaa.test/v1/lookups/business", recorder.seen.get(0).getUrl());
+        assertEquals(q("{'cnpj':'SA.NDB.OX0/0001-25','product':'plus','purpose':'onboarding'}"),
+                new String(recorder.seen.get(0).getBody(), StandardCharsets.UTF_8));
+        assertEquals("irregular", company.getStatus());
+        assertEquals(List.of("cnpj_unfit", "sanctions_confirmed"), company.getReasons());
+        LookupSummary summary = company.getSummary();
+        assertNotNull(summary);
+        assertFalse(summary.getValid());
+        assertTrue(summary.getSanctioned());
+        assertEquals(Boolean.FALSE, summary.getActive());
+        assertEquals("2010-05-04", summary.getOpenedAt());
+        assertEquals("INAPTA", company.getCompany().getSituacaoCadastral());
+        // An inconclusive lookup is an answer, not an error: the sign-up is not blocked.
+        Lookup again = kuaa.lookups().get("lkp_3");
+        assertEquals("http://kuaa.test/v1/lookups/lkp_3", recorder.seen.get(1).getUrl());
+        assertEquals("inconclusive", again.getStatus());
+        assertEquals(List.of("daily_limit_reached"), again.getReasons());
+        assertEquals(null, again.getSummary());
+        assertEquals(0, again.getCost().getCredits());
+    }
+
+    @Test
+    void aLookupRefusalIsATypedError() {
+        Recorder recorder = new Recorder(request -> {
+            String url = request.getUrl();
+            if (url.endsWith("lkp_401")) {
+                return json(401, q("{'error':{'code':'unauthenticated','message':'refused'}}"));
+            }
+            if (url.endsWith("lkp_402")) {
+                return json(402, q("{'error':{'code':'payment_required','message':'refused'}}"));
+            }
+            return json(429, q("{'error':{'code':'rate_limited','message':'refused'}}"), "Retry-After", "30");
+        });
+        Kuaa kuaa = client(recorder);
+        KuaaException unauthenticated = assertThrows(KuaaException.class, () -> kuaa.lookups().get("lkp_401"));
+        assertEquals(401, unauthenticated.getStatus());
+        assertEquals("unauthenticated", unauthenticated.getCode());
+        KuaaException unpaid = assertThrows(KuaaException.class, () -> kuaa.lookups().get("lkp_402"));
+        assertEquals(402, unpaid.getStatus());
+        assertEquals("payment_required", unpaid.getCode());
+        KuaaException limited = assertThrows(KuaaException.class, () -> kuaa.lookups().get("lkp_429"));
+        assertEquals(429, limited.getStatus());
+        assertEquals("rate_limited", limited.getCode());
+        assertEquals(30, limited.getRetryAfter());
     }
 
     /** The vectors are generated once, in Go, by sdk/generator, and every SDK checks its verification against them. */

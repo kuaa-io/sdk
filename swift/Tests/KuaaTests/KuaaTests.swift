@@ -53,6 +53,64 @@ func summary(_ id: String) -> [String: Any] {
     ]
 }
 
+func emptyScreening() -> [String: Any] {
+    ["matches": [Any](), "sources": [Any](), "unavailable": [Any]()]
+}
+
+func lookupBase(id: String, kind: String, document: String, livemode: Bool, environment: String, status: String, reasons: [String]) -> [String: Any] {
+    [
+        "id": id, "object": "lookup", "kind": kind, "document": document, "livemode": livemode, "environment": environment,
+        "purpose": "onboarding", "legal_basis": "lgpd.art7.v", "status": status, "reasons": reasons, "rule_version": "lookup.status.br.v1",
+        "provenance": [String: Any](), "screening": emptyScreening(), "created_at": "2027-01-15T08:00:00Z",
+    ]
+}
+
+func personLookup() -> [String: Any] {
+    var lookup = lookupBase(id: "lkp_1", kind: "person", document: "***.000.001-**", livemode: true, environment: "live", status: "regular", reasons: [])
+    let summary: [String: Any] = [
+        "name": "PESSOA SINTETICA", "birth_date": "1990-01-01", "adult": true, "alive": true, "sanctioned": false, "valid": true,
+    ]
+    let person: [String: Any] = [
+        "full_name": "PESSOA SINTETICA", "birth_date": "1990-01-01", "situacao_cadastral": "REGULAR", "deceased": false, "pep": false,
+    ]
+    let source: [String: Any] = ["source": "directd:CadastroPessoaFisicaPlus", "outcome": "found", "cached": false]
+    let cost: [String: Any] = ["bureau_price_cents": 36, "bureau_charged_cents": 36, "token_source": "platform", "credits": 1]
+    lookup["summary"] = summary
+    lookup["person"] = person
+    lookup["sources"] = [source]
+    lookup["cost"] = cost
+    return lookup
+}
+
+func businessLookup() -> [String: Any] {
+    var lookup = lookupBase(
+        id: "lkp_2", kind: "business", document: "**.***.***/0001-25", livemode: false, environment: "sandbox", status: "irregular",
+        reasons: ["cnpj_unfit", "sanctions_confirmed"])
+    let summary: [String: Any] = [
+        "name": "EMPRESA SINTETICA LTDA", "opened_at": "2010-05-04", "active": false, "sanctioned": true, "valid": false,
+    ]
+    let company: [String: Any] = [
+        "razao_social": "EMPRESA SINTETICA LTDA", "situacao_cadastral": "INAPTA", "data_fundacao": "2010-05-04",
+    ]
+    let cost: [String: Any] = ["bureau_price_cents": 0, "bureau_charged_cents": 0, "token_source": "sandbox", "credits": 0]
+    lookup["summary"] = summary
+    lookup["company"] = company
+    lookup["sources"] = [Any]()
+    lookup["cost"] = cost
+    return lookup
+}
+
+func inconclusiveLookup() -> [String: Any] {
+    var lookup = lookupBase(
+        id: "lkp_3", kind: "person", document: "***.000.001-**", livemode: true, environment: "live", status: "inconclusive",
+        reasons: ["daily_limit_reached"])
+    let cost: [String: Any] = ["bureau_price_cents": 0, "bureau_charged_cents": 0, "credits": 0]
+    lookup["summary"] = NSNull()
+    lookup["sources"] = [Any]()
+    lookup["cost"] = cost
+    return lookup
+}
+
 func queryItem(_ request: URLRequest, _ name: String) -> String? {
     URLComponents(url: request.url!, resolvingAgainstBaseURL: false)?.queryItems?.first { $0.name == name }?.value
 }
@@ -194,6 +252,72 @@ final class KuaaTests: XCTestCase {
         XCTAssertEqual(got.caseID, "case_1")
         XCTAssertEqual(recorder.seen[0].httpMethod, "DELETE")
         XCTAssertEqual(recorder.seen[0].url?.query, "tag=prioridade&tag=revisar")
+    }
+
+    func testAPersonLookupSendsTheCPFAsTextAndAnswersTheSummary() async throws {
+        let (kuaa, recorder) = client { _ in (201, [:], ["data": personLookup()]) }
+        let got = try await kuaa.lookups.person(PersonLookupRequest(cpf: "000.000.001-91", purpose: "onboarding"), idempotencyKey: "signup-1")
+        let seen = recorder.seen[0]
+        XCTAssertEqual(seen.httpMethod, "POST")
+        XCTAssertEqual(seen.url?.path, "/v1/lookups/person")
+        XCTAssertEqual(seen.value(forHTTPHeaderField: "Idempotency-Key"), "signup-1")
+        let body = try XCTUnwrap(JSONSerialization.jsonObject(with: XCTUnwrap(seen.httpBody)) as? [String: String])
+        XCTAssertEqual(body, ["cpf": "000.000.001-91", "purpose": "onboarding"])
+        XCTAssertEqual(got.status, .regular)
+        let summary = try XCTUnwrap(got.summary)
+        XCTAssertTrue(summary.valid)
+        XCTAssertFalse(summary.sanctioned)
+        XCTAssertEqual(summary.name, "PESSOA SINTETICA")
+        XCTAssertEqual(summary.adult, true)
+        XCTAssertEqual(summary.alive, true)
+        XCTAssertEqual(got.cost.credits, 1)
+        XCTAssertEqual(got.person?.pep, false)
+        XCTAssertEqual(kuaa.lastResponse?.status, 201)
+    }
+
+    func testABusinessLookupAndAnInconclusiveReadBack() async throws {
+        let (kuaa, recorder) = client { request in
+            request.httpMethod == "GET" ? (200, [:], ["data": inconclusiveLookup()]) : (201, [:], ["data": businessLookup()])
+        }
+        let company = try await kuaa.lookups.business(BusinessLookupRequest(cnpj: "SA.NDB.OX0/0001-25", purpose: "onboarding", product: "plus"))
+        XCTAssertEqual(recorder.seen[0].url?.path, "/v1/lookups/business")
+        let body = try XCTUnwrap(JSONSerialization.jsonObject(with: XCTUnwrap(recorder.seen[0].httpBody)) as? [String: String])
+        XCTAssertEqual(body, ["cnpj": "SA.NDB.OX0/0001-25", "purpose": "onboarding", "product": "plus"])
+        XCTAssertEqual(company.status, .irregular)
+        XCTAssertEqual(company.reasons, ["cnpj_unfit", "sanctions_confirmed"])
+        let summary = try XCTUnwrap(company.summary)
+        XCTAssertFalse(summary.valid)
+        XCTAssertTrue(summary.sanctioned)
+        XCTAssertEqual(summary.active, false)
+        XCTAssertEqual(summary.openedAt, "2010-05-04")
+        XCTAssertEqual(company.company?.situacaoCadastral, "INAPTA")
+        // An inconclusive lookup is an answer, not an error: the sign-up is not blocked.
+        let again = try await kuaa.lookups.get("lkp_3")
+        XCTAssertEqual(recorder.seen[1].url?.path, "/v1/lookups/lkp_3")
+        XCTAssertEqual(again.status, .inconclusive)
+        XCTAssertEqual(again.reasons, ["daily_limit_reached"])
+        XCTAssertNil(again.summary)
+        XCTAssertEqual(again.cost.credits, 0)
+    }
+
+    func testALookupRefusalIsATypedError() async throws {
+        let (kuaa, _) = client { request in
+            switch request.url?.lastPathComponent {
+            case "lkp_401": return (401, [:], ["error": ["code": "unauthenticated", "message": "refused"]])
+            case "lkp_402": return (402, [:], ["error": ["code": "payment_required", "message": "refused"]])
+            default: return (429, ["Retry-After": "30"], ["error": ["code": "rate_limited", "message": "refused"]])
+            }
+        }
+        for (id, status, code, retryAfter) in [("lkp_401", 401, "unauthenticated", nil), ("lkp_402", 402, "payment_required", nil), ("lkp_429", 429, "rate_limited", 30)] as [(String, Int, String, TimeInterval?)] {
+            do {
+                _ = try await kuaa.lookups.get(id)
+                XCTFail("\(id) was not refused")
+            } catch let refused as KuaaError {
+                XCTAssertEqual(refused.status, status)
+                XCTAssertEqual(refused.code, code)
+                XCTAssertEqual(refused.retryAfter, retryAfter)
+            }
+        }
     }
 
     #if canImport(CryptoKit)
